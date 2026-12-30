@@ -553,8 +553,110 @@ html[data-look] body.erd-studio-page .erd-title{font-family:var(--v5-face);color
   .portal-erd-mode-group{display:flex;width:100%;gap:.12rem;padding:.16rem}
   .portal-erd-mode-group .v5-erd-views{display:contents}
   #app .portal-erd-tabs .portal-erd-mode-group :is(a.portal-erd-mode,button.button.secondary){flex:1;padding:.22rem .26rem;font-size:.82rem}
-  #app .portal-erd-mode-group:has(.v5-erd-views) > a[aria-current="page"]{display:none}
+  #app .portal-erd-tabs .portal-erd-mode-group:has(.v5-erd-views) > a.portal-erd-mode[aria-current="page"]{display:none}
   #app .erd-recall-tiles{display:inline-flex}
+}
+#app .erd-question-header:has(.erd-topbar button[aria-expanded="true"]){position:relative;z-index:22}
+.erd-workspace[data-hints="off"] .archive-paper :is(mark,i[aria-hidden="true"]){
+  background:transparent;color:inherit
+}
+.erd-workspace[data-hints="off"] .archive-paper .arc-legend{display:none}
+.erd-archive-practice{min-width:0}
+#app .erd-case-checks{
+  border:1px solid var(--portal-line);border-radius:.65rem;margin:0 0 .5rem;background:var(--portal-panel);
+}
+#app .erd-case-checks > summary{
+  min-height:44px;align-content:center;padding:.52rem .7rem;background:var(--portal-soft);
+  color:var(--portal-link);font-weight:700;cursor:pointer;border-radius:.6rem;
+}
+#app .erd-case-checks .erd-disclosure-body{padding:.65rem .68rem}
+.erd-case-checks fieldset{min-width:0;margin:0 0 .65rem;border:1px solid var(--portal-line);border-radius:.5rem}
+.erd-case-checks legend{font-weight:690;text-wrap:pretty}
+.erd-case-checks fieldset .choice{min-height:44px;align-items:center}
+.erd-case-checks fieldset .choice input{margin:0}
+.erd-optional-diagram>.erd-workbench{padding:.35rem}
+#app .erd-board-network{
+  display:block;overflow:auto;min-width:0;max-width:100%;max-height:min(72dvh,740px)
+}
+.erd-network-canvas{position:relative}
+.erd-network-lines{position:absolute;inset:0;pointer-events:none}
+.erd-network-lines path{
+  fill:none;stroke:var(--erd-link-ink,#547482);stroke-width:2;stroke-dasharray:3 4
+}
+.erd-network-lines path:not([data-from]),.erd-network-lines path[data-line="solid"]{stroke-dasharray:none}
+.erd-network-lines path[data-line="dashed"]{stroke-dasharray:7 5}
+.erd-network-target{position:absolute;transform:translate(-50%,-50%);z-index:2}
+.erd-network-record.erd-entity{
+  position:absolute;display:flex;flex-direction:column;align-items:stretch;
+  overflow:hidden;box-sizing:border-box
+}
+.erd-network-record .erd-attribute-rows{min-height:0;overflow:auto;align-content:start;overscroll-behavior:contain}
+.erd-network-record :is(.erd-network-label,.erd-name-slot,.erd-attribute-drop){flex:none}
+.erd-network-label{
+  text-align:center;font-size:.78rem;line-height:1.25;color:var(--erd-link-ink,var(--portal-ink));overflow-wrap:anywhere
+}
+#app .erd-network-record :is(.erd-name-slot,.erd-attribute-drop){min-height:44px}
+.erd-network-link{display:grid;justify-items:center;gap:2px}
+.erd-network-link>.erd-verb{
+  width:max-content;max-width:9rem;padding:0 .22rem;border-radius:.2rem;background:var(--portal-panel)
+}
+#app :is(button.erd-network-target,.erd-network-link button,.erd-network-hierarchy button){
+  min-width:44px;min-height:44px;padding:.18rem .25rem;font-size:.74rem;
+}
+#app .erd-network-target .erd-symbol{margin-inline:auto;max-width:44px}
+.erd-network-end .erd-symbol{transform:rotate(var(--end-rotation,0deg))}
+#app .erd-network-target.erd-network-end{
+  width:44px;height:44px;min-width:44px;padding:.12rem;overflow:visible
+}
+.erd-network-end .erd-slot-status{
+  position:absolute;top:100%;left:50%;transform:translateX(-50%);white-space:nowrap;pointer-events:none
+}
+.erd-network-hierarchy{display:grid;gap:2px;justify-items:center}
+.erd-network-hierarchy .erd-discriminator-label{
+  position:absolute;left:calc(100% + .25rem);top:.38rem;white-space:nowrap;background:var(--portal-panel);
+}
+.erd-chen-board{display:grid;gap:.85rem}
+.erd-chen-row{display:flex;align-items:center;justify-content:center;gap:.18rem;min-width:0}
+.erd-chen-node,.erd-chen-mark{
+  text-align:center;color:var(--erd-link-ink,var(--portal-ink));background:var(--erd-diagram-bg,var(--portal-panel))
+}
+.erd-chen-node{
+  min-height:44px;min-width:0;padding:.45rem;display:inline-grid;place-content:center;font-weight:700;
+  font-size:.82rem;overflow-wrap:anywhere;border:1px solid var(--portal-control);border-radius:.12rem;
+}
+.erd-chen-diamond{
+  min-width:5rem;min-height:3.9rem;padding:.8rem .86rem;background:var(--portal-soft);
+  clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);
+}
+.erd-chen-oval,.erd-chen-double-oval{border-radius:50%;padding:.58rem .8rem}
+.erd-chen-double-oval{border:4px double var(--portal-control)}
+.erd-chen-wire{
+  flex:1 1 4rem;min-width:2.7rem;max-width:7rem;min-height:44px;display:grid;place-content:center;
+  background:linear-gradient(var(--portal-control),var(--portal-control)) center/100% 2px no-repeat;
+}
+.erd-chen-mark{padding-inline:.23rem;border-radius:.2rem}
+.erd-chen-wire>button{min-width:44px;text-align:center}
+.erd-chen-example{
+  display:grid;justify-items:stretch;gap:.4rem;min-width:0;padding:.6rem;border:1px solid var(--portal-line);
+  border-radius:.55rem;background:var(--portal-panel)
+}
+.erd-chen-example :is(h3,p){margin:0}
+.erd-chen-example h3{font-size:1rem}
+.erd-chen-pair{justify-self:center;margin-top:.2rem}
+.erd-chen-attributes{display:grid;justify-items:center;gap:.1rem}
+.erd-chen-attribute-stem{height:1rem;width:2px;background:var(--portal-control)}
+.erd-chen-oval-row{position:relative}
+.erd-chen-oval-pair{padding-top:.7rem;gap:.45rem}
+.erd-chen-oval-pair::before{
+  content:"";position:absolute;inset:0 25% auto;height:.7rem;pointer-events:none;
+  border:2px solid var(--portal-control);border-bottom:0
+}
+@media(max-width:600px){
+  .erd-chen-row:has(>.erd-chen-wire){flex-direction:column}
+  .erd-chen-row:has(>.erd-chen-wire)>.erd-chen-wire{
+    flex:none;min-height:44px;width:44px;background-size:2px 100%;
+  }
+  #app .erd-board-network{max-height:61dvh}
 }
 @media(max-width:350px){
   #app .portal-erd-tabs .portal-erd-mode-group :is(a.portal-erd-mode,button.button.secondary){padding:.14rem .23rem;font-size:.75rem}

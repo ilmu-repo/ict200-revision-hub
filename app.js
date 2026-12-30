@@ -26,7 +26,8 @@
     if(route==="erd"&&!erd) {
       await load("turq-water.js");
       await load("exam-archive-data.js");
-      await load("exam-evidence.js");await load("exam-archive.js");await load("erd-studio.js");
+      await load("exam-evidence.js");await load("exam-archive.js");
+      await load("erd-practice-archive.js");await load("erd-practice-board.js");await load("erd-studio.js");
       erd=window.ICT200_ERD;
     }
     if(route==="sql"&&!sql) {
@@ -57,7 +58,7 @@
     const worked=portal.link("Worked answer","","portal-erd-mode");
     let libraryCase=id;
     back.addEventListener("click",()=>{
-      const question=erd.questions.find(item=>item.parts.includes(libraryCase));
+      const question=erd.practiceQuestions.find(item=>item.parts.includes(libraryCase));
       if(!question)return;
       const position=store.read("ict200-erd-list-location",null);
       store.setItem("ict200-erd-collection",question.section);
@@ -430,7 +431,6 @@
       });
     }
     if(m.id==="erd"){
-      if(exerciseId && store.getItem("ict200.erd.colourHints")==="on" && erd.exercises.some(e=>e.id===exerciseId))portal.assisted(exerciseId);
       erd.mount(app,{active:exerciseId,completed:id=>isChecked("erd:diagram:"+id),saveComplete:completeErd});
       if(exerciseId) return;
     }
@@ -632,7 +632,8 @@
       renderChapter(ch,extended?"extended":route,extended?view:exerciseId,extended?step:view);
     } else if(route==="erd" && exerciseId==="feb2026-chen" && window.ICT200_FEB_PRACTICE){
       erdView(exerciseId,view,{title:"Teaching and enrolment"},step,true);
-      window.ICT200_FEB_PRACTICE.render(app,exerciseId,view,{saveComplete:completeErd});
+      if(view==="answer")window.ICT200_FEB_PRACTICE.render(app);
+      else renderModule(module,exerciseId,view);
     } else if(module){
       if(!exercise || !erdView(exercise.id,view,exercise,step))renderModule(module,exercise?.id || (route!=="erd"?exerciseId:null),view);
     } else {

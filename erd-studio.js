@@ -8,16 +8,21 @@
     end: "Crow’s Foot ends",
     line: "Relationship lines",
     category: "Subtype membership",
-    bars: "Completeness"
+    bars: "Completeness",
+    verb: "Relationships",
+    chenEnd: "Chen ends",
+    chenPair: "Chen connectivity",
+    oval: "Chen attributes"
   };
   const hintPreference = "ict200.erd.colourHints";
   let colourHints = true;
   try { colourHints = window.ICT200_STORE.getItem(hintPreference) === "on"; } catch {}
   const subtypeTiles = new Set(["volunteer","donor","SALARY_DEDUCTION","AUTO_DEBIT"]);
-  function inkFor(id) {
+  function inkFor(id,tile) {
+    if (tile.ink) return tile.ink;
     if (subtypeTiles.has(id)) return "subtype";
     if (id === "PK" || id === "FK") return id;
-    return tiles[id].kind;
+    return tile.kind;
   }
 
   const tiles = {
@@ -156,6 +161,9 @@
     exercises.push(c);
     questions.push({section:c.term+" examination",source:c.ref,title:c.title,topics:c.chen.length?"Chen notation":c.hierarchy.length?"Crow’s Foot and specialization":"Crow’s Foot and keys",parts:[c.id]});
   }
+  const febChenQuestion={section:"February 2026 examination",source:"February 2026 · Part B, Question 2(a)",
+    title:"Teaching and enrolment",topics:"Chen notation and connectivity",parts:["feb2026-chen"]};
+  const practiceQuestions=[...questions.slice(0,3),febChenQuestion,...questions.slice(3)];
 
   function evaluate(exercise, placed, byEntity) {
     const candidate = answer => {
@@ -287,11 +295,12 @@
     const menu=disclosure("Questions","erd-question-list");
     const embedded=walkthrough && document.body.classList.contains("portal-embedded");
     item(menu,"Question library",embedded?"index.html#erd":walkthrough?"erd-walkthrough.html":"#erd",null,embedded?"_parent":null);
-    for(const section of new Set(questions.map(q=>q.section))) {
+    const available=walkthrough?questions:practiceQuestions;
+    for(const section of new Set(available.map(q=>q.section))) {
       const heading=document.createElement("strong");
       heading.textContent=section;
       menu.append(heading);
-      for(const q of questions.filter(entry=>entry.section===section)) {
+      for(const q of available.filter(entry=>entry.section===section)) {
         const part=q===question?active:q.parts[0];
         const suffix=walkthrough?"/"+(q===question?currentStep+1:savedStep(part)):"";
         item(menu,(q.section.endsWith(" examination")?q.source+" · ":"")+q.title,prefix+part+suffix,q===question?"page":null);
@@ -318,14 +327,15 @@
     if(expanded && !expanded.parentElement.contains(event.target)) expanded.click();
   });
 
-  function questionNavigation(question, destination) {
-    const index = questions.indexOf(question);
+  function questionNavigation(question, destination, source=questions) {
+    const index = source.indexOf(question);
     const nav = document.createElement("nav");
     nav.className = "question-nav erd-case-nav";
     nav.setAttribute("aria-label", "Question navigation");
+    if(index<0)return nav;
     for (const [other, direction, label, arrow] of [
-      [questions[index - 1], "previous", "Previous question", "←"],
-      [questions[index + 1], "next", "Next question", "→"]
+      [source[index - 1], "previous", "Previous question", "←"],
+      [source[index + 1], "next", "Next question", "→"]
     ]) {
       if (!other) continue;
       const anchor = document.createElement("a");
@@ -366,13 +376,14 @@
     }
     try { colourHints=window.ICT200_STORE.getItem(hintPreference)==="on"; } catch {}
     const container = el("section", "erd-builder");
-    const question = questions.find(q=>q.parts.includes(active));
+    const adaptedChen = active==="feb2026-chen" ? window.ICT200_FEB_PRACTICE?.practice : null;
+    const question = practiceQuestions.find(q=>q.parts.includes(active));
     const workspace = el("div", "erd-workspace");
     parent.append(container);
     if (!question) {
       container.classList.add("portal-erd-library");
       container.append(el("h1","erd-library-title","ERD Studio question library"));
-      const sections=[...new Set(questions.map(q=>q.section))];
+      const sections=[...new Set(practiceQuestions.map(q=>q.section))];
       const select=el("select","portal-picker");
       select.setAttribute("aria-label","ERD question collection");
       sections.forEach((section,i)=>select.add(new Option(section,i)));
@@ -387,7 +398,7 @@
           window.ICT200_STORE.update("ict200-erd-library-origin",{},state=>{state[id]=true;});
           window.ICT200_STORE.write("ict200-erd-list-location",{id,scroll:window.scrollY});
         });
-        for (const q of questions.filter(item=>item.section===section)) {
+        for (const q of practiceQuestions.filter(item=>item.section===section)) {
           const entry=el("li");
           const anchor=link(undefined,"#erd/"+q.parts[0]);
           anchor.append(el("small",null,q.source),el("strong",null,q.title),el("span",null,q.topics));
@@ -418,7 +429,7 @@
       return;
     }
     container.classList.add("portal-erd-activity");
-    const navigation = questionNavigation(question, id => "#erd/" + id);
+    const navigation = questionNavigation(question, id => "#erd/" + id, practiceQuestions);
     const questionHeader=el("div","erd-question-header");
     questionHeader.append(el("small","erd-question-source",question.source),navigationBar(question,active));
     container.append(questionHeader);
@@ -433,19 +444,27 @@
       container.append(parts);
     }
     container.append(workspace,navigation);
-    const archived=exercises.find(e=>e.id===active && e.archive);
-    if(archived)return window.ICT200_ARCHIVE.studio(workspace,archived,saveComplete);
-
     function openExercise() {
-      const exercise = exercises.find(item => item.id === active);
+      const original = adaptedChen || exercises.find(item => item.id === active);
+      const archive = window.ICT200_ERD_ARCHIVE_PRACTICE;
+      const exercise = original.archive || adaptedChen ? archive.adapt(original) : original;
+      openBoard(exercise);
+    }
+    function openBoard(exercise) {
+      const catalog = exercise.tiles || tiles;
       if (!attempts.has(active)) attempts.set(active, {});
-      const draft = window.ICT200_STORE.read("ict200-erd-draft-"+active, null);
+      const storage = window.ICT200_STORE;
+      const draftKey = "ict200-erd-draft-"+active;
+      const draft = storage.read(draftKey,null) || (exercise.board && window.ICT200_ERD_ARCHIVE_PRACTICE.migrate(exercise,storage));
       const placed = draft?.placed || attempts.get(active);
       attempts.set(active, placed);
       const boardPositions = exercise.schema ? Object.keys(exercise.schema) : positions;
       if (!attributes.has(active)) attributes.set(active,Object.fromEntries(boardPositions.map(id=>[id,new Map()])));
       if(draft?.fields) attributes.set(active,Object.fromEntries(boardPositions.map(id=>[id,new Map(draft.fields[id]||[])])));
       const byEntity = attributes.get(active);
+      const responses = draft?.responses || {};
+      const checks = exercise.checks || [];
+      let diagramComplete = false;
       const entityLabel = position => exercise.schema?.[position].label || branchLabels[position];
       const specs = new Map(exercise.slots.map(item => [item.id, item]));
       const slotButtons = new Map();
@@ -464,12 +483,22 @@
       workspace.replaceChildren();
       const title = el("h1", "erd-title", question.title);
       const mixed = exercise.type === "mixed";
-      const scenario = el("details", "erd-scenario erd-disclosure");
+      let scenario = el("details", "erd-scenario erd-disclosure");
       scenario.open = matchMedia("(min-width: 960px)").matches;
       const passage = el("div", "erd-disclosure-body");
       scenario.append(el("summary", null, "Read the full question"), passage);
-      exercise.scenario.forEach(paragraph => passage.append(el("p", null, paragraph)));
-      exercise.questions.forEach(paragraph => passage.append(el("p", "erd-task", paragraph)));
+      if (exercise.archive) {
+        const template=document.createElement("template");
+        template.innerHTML=window.ICT200_ARCHIVE.paper(exercise,scenario.open);
+        scenario=template.content.firstElementChild;
+        scenario.querySelector("summary").textContent="Read the full question";
+      } else {
+        exercise.scenario.forEach(paragraph => passage.append(el("p", null, paragraph)));
+        exercise.questions.forEach(paragraph => passage.append(el("p", "erd-task", paragraph)));
+        if(exercise.connectivities){
+          passage.append(link("Original exam question","past-papers/feb2026-question.pdf#page=6","button secondary"));
+        }
+      }
       if (exercise.assumptions) {
         const ref = el("details", "erd-disclosure erd-model-assumptions");
         const notes = el("div", "erd-disclosure-body");
@@ -477,8 +506,9 @@
         ref.append(el("summary", null, "Model assumptions"), notes);
         passage.append(ref);
       }
-      const instructions = el("p", "muted",
-        "Drag a tile onto the diagram, or select the tile and then its destination. Put attributes inside their entity. Place PK or FK on an attribute. The Studio numbers each FK for you.");
+      const instructions = el("p", "muted", exercise.board?.startsWith("chen")
+        ? "Drag a tile to its target, or select the tile and then its destination. Chen diagrams use their own shapes and connectivity labels."
+        : "Drag a tile onto the diagram, or select the tile and then its destination. Put attributes inside their entity. Place PK or FK on an attribute. The Studio numbers each FK for you.");
       const palette = el("section", "erd-palette");
       const hintLabel = el("label","erd-hint-switch");
       const hintSwitch = el("input");
@@ -487,7 +517,7 @@
       hintLabel.append(hintSwitch,document.createTextNode("Colour hints"));
       const groupLabel = el("label","erd-group-label","Tile group");
       const groupNav = el("select","erd-group-select");
-      const availableGroups = Object.keys(groups).filter(kind => exercise.palette.some(id => tiles[id].kind === kind));
+      const availableGroups = Object.keys(groups).filter(kind => exercise.palette.some(id => catalog[id].kind === kind));
       if (!availableGroups.includes(currentGroup)) currentGroup = availableGroups[0];
       availableGroups.forEach(kind => groupNav.add(new Option(groups[kind],kind)));
       groupLabel.append(groupNav);
@@ -495,7 +525,7 @@
       search.type = "search";
       search.placeholder = "Find an attribute";
       search.setAttribute("aria-label","Find an attribute");
-      const searchable = exercise.palette.filter(id=>tiles[id].kind==="attribute").length > 10;
+      const searchable = exercise.palette.filter(id=>catalog[id].kind==="attribute").length > 10;
       groupNav.addEventListener("change", () => {
         currentGroup = groupNav.value;
         selectedSlot = selectedTile = "";
@@ -517,7 +547,8 @@
       const paletteHeader = el("div","erd-bank-heading");
       paletteHeader.append(groupLabel,hintLabel);
       palette.append(paletteHeader,search,paletteContent,noMatches);
-      const board = el("div", "erd-board " + (mixed ? "erd-board-exam" : exercise.type === "erd" ? "erd-board-relations" : "erd-board-hierarchy"));
+      const board = el("div", "erd-board " + (exercise.board==="network" ? "erd-board-network" :
+        exercise.board ? "" : mixed ? "erd-board-exam" : exercise.type === "erd" ? "erd-board-relations" : "erd-board-hierarchy"));
       board.setAttribute("role", "group");
       board.setAttribute("aria-label", "Diagram");
       const controls = el("div", "button-row");
@@ -531,10 +562,13 @@
       controls.append(check,toSlot);
       const workbench = el("div","erd-workbench erd-individual");
       workbench.dataset.hints = colourHints ? "on" : "off";
+      workspace.dataset.hints=workbench.dataset.hints;
+      if (colourHints) window.ICT200_PORTAL?.assisted(active);
       hintSwitch.addEventListener("change",()=>{
         colourHints = hintSwitch.checked;
         if (colourHints) window.ICT200_PORTAL?.assisted(active);
         workbench.dataset.hints = colourHints ? "on" : "off";
+        workspace.dataset.hints=workbench.dataset.hints;
         try { window.ICT200_STORE.setItem(hintPreference,workbench.dataset.hints); } catch {}
       });
       workbench.append(palette,controls,selection,scoreAnnouncement,feedback,board);
@@ -545,13 +579,87 @@
       const actions = el("div", "erd-tool-actions");
       actions.append(walkthrough, clear, reset);
       tools.append(instructions, actions);
+      if(Object.keys(exercise.rules || {}).length){
+        const decisions=portalDetails("Model assumptions and guidance",Object.values(exercise.rules));
+        decisions.classList.add("erd-model-assumptions");
+        decisions.addEventListener("toggle",()=>{if(decisions.open)window.ICT200_PORTAL?.assisted(active);});
+        tools.append(decisions);
+      }
       taskHelp.append(el("summary", null, "Tile help and diagram tools"), tools);
       const source = el("div","erd-study-question");
       source.append(scenario,taskHelp);
       const layout = el("div","erd-study-grid");
-      layout.append(source,workbench);
+      let practicePane=workbench;
+      let ruleStatus;
+      if(checks.length){
+        const quiz=el("details","erd-case-checks erd-disclosure");
+        quiz.open=Boolean(exercise.reading);
+        const form=el("div","erd-disclosure-body");
+        quiz.append(el("summary",null,exercise.reading?"Answer the exam question":"Check the business rules"),form);
+        const outcomes=checks.map(([prompt,...options],i)=>{
+          const set=el("fieldset");
+          set.append(el("legend",null,prompt));
+          for(const option of options.slice().sort((a,b)=>a.localeCompare(b))){
+            const choice=el("label","choice");
+            const input=el("input");
+            input.type="radio";
+            input.name="erd-rule-"+i;
+            input.checked=responses[i]===option;
+            input.addEventListener("change",()=>{
+              responses[i]=option;
+              saveDraft();
+              mark.textContent=ruleStatus.textContent="";
+            });
+            choice.append(input,el("span",null,option));
+            set.append(choice);
+          }
+          const mark=el("small");
+          set.append(mark);
+          form.append(set);
+          return mark;
+        });
+        const checkRules=button("button secondary","Check answers");
+        ruleStatus=el("p","erd-rule-status");
+        ruleStatus.setAttribute("role","status");
+        checkRules.addEventListener("click",()=>{
+          const score=checks.filter((item,i)=>responses[i]===item[1]).length;
+          outcomes.forEach((mark,i)=>{
+            mark.textContent=responses[i]===checks[i][1]?"Correct.":responses[i]?"Review the wording and try again.":"Choose an answer.";
+          });
+          if(score!==checks.length)window.ICT200_PORTAL?.miss("erd/"+active,exercise.title);
+          const result=score===checks.length && !exercise.reading && !diagramComplete
+            ? evaluate(exercise,placed,byEntity) : null;
+          const completeDiagram=diagramComplete || (result && !result.fields.errors.length &&
+            result.slots.every(item=>item.state==="correct"));
+          const done=score===checks.length && (exercise.reading || completeDiagram);
+          if(done)saveComplete(active);
+          ruleStatus.textContent=score+" of "+checks.length+" correct."+(done?" Exercise complete.":score===checks.length?" Continue with the diagram.":"");
+        });
+        form.append(checkRules,ruleStatus);
+        practicePane=el("div","erd-archive-practice");
+        if(exercise.reading){
+          const optional=el("details","erd-case-checks erd-disclosure erd-optional-diagram");
+          optional.append(el("summary",null,"Optional diagram practice"),workbench);
+          practicePane.append(quiz,optional);
+        } else {
+          practicePane.append(quiz,workbench);
+        }
+      }
+      layout.append(source,practicePane);
       workspace.append(title,layout);
       window.ICT200_V5.erdWorkspace(layout,scenario,workbench);
+
+      function portalDetails(label,paragraphs){
+        const panel=el("details","erd-disclosure");
+        const inside=el("div","erd-disclosure-body");
+        for(const text of paragraphs)inside.append(el("p",null,text));
+        panel.append(el("summary",null,label),inside);
+        return panel;
+      }
+      function saveDraft(){
+        storage.write(draftKey,{placed,group:currentGroup,responses,fields:Object.fromEntries(
+          Object.entries(byEntity).map(([id,rows])=>[id,[...rows]]))});
+      }
 
       function tileLabel(tile) {
         return tile.label;
@@ -568,7 +676,7 @@
         return base + " " + actual + " attributes placed.";
       }
       function place(spec, tileId, sourceSlot) {
-        if (!exercise.palette.includes(tileId) || tiles[tileId].kind !== spec.kind) {
+        if (!exercise.palette.includes(tileId) || catalog[tileId].kind !== spec.kind) {
           selection.textContent = "Choose a " + groups[spec.kind].toLowerCase() + " tile for this slot.";
           return false;
         }
@@ -577,7 +685,7 @@
           else delete placed[sourceSlot];
         }
         // Entity-name tiles appear once, unless a slot swap already moved the other name.
-        if (spec.kind === "entity") {
+        if (spec.kind === "entity" && exercise.board!=="chen-attributes") {
           const previous = Object.keys(placed).find(id => id !== spec.id && placed[id] === tileId);
           if (previous) delete placed[previous];
         }
@@ -586,7 +694,7 @@
         selectedSlot = "";
         selectedAttribute = null;
         clearFeedback();
-        update(tileLabel(tiles[tileId]) + " placed. " + placementMessage());
+        update(tileLabel(catalog[tileId]) + " placed. " + placementMessage());
         return true;
       }
       function clearDrag() {
@@ -598,18 +706,18 @@
       function startDrag(event, id, origin = {}) {
         event.stopPropagation();
         dragging = {id,...origin};
-        workbench.dataset.dragging = tiles[id].kind;
+        workbench.dataset.dragging = catalog[id].kind;
         event.currentTarget.dataset.moving = "true";
         event.dataTransfer.setData("text/plain",id);
         event.dataTransfer.effectAllowed = origin.slot || origin.entity ? "move" : "copy";
         workbench.querySelectorAll("[data-accept]").forEach(node=>{
-          node.classList.toggle("erd-drag-target",node.dataset.accept===tiles[id].kind);
+          node.classList.toggle("erd-drag-target",node.dataset.accept===catalog[id].kind);
         });
       }
       function dropTarget(target, kind, onDrop) {
         target.dataset.accept = kind;
         target.addEventListener("dragover", event => {
-          if (!dragging || tiles[dragging.id].kind !== kind) return;
+          if (!dragging || catalog[dragging.id].kind !== kind) return;
           event.preventDefault();
           event.stopPropagation();
           event.dataTransfer.dropEffect = dragging.slot || dragging.entity ? "move" : "copy";
@@ -619,7 +727,7 @@
           if (!(event.relatedTarget instanceof Node) || !target.contains(event.relatedTarget)) target.classList.remove("erd-drop-hover");
         });
         target.addEventListener("drop", event => {
-          if (!dragging || tiles[dragging.id].kind !== kind) return;
+          if (!dragging || catalog[dragging.id].kind !== kind) return;
           event.preventDefault();
           event.stopPropagation();
           const payload = dragging;
@@ -632,7 +740,7 @@
         const target = button("erd-slot " + className);
         target.dataset.slot = id;
         target.addEventListener("click", () => {
-          if (selectedTile && tiles[selectedTile].kind === spec.kind) {
+          if (selectedTile && catalog[selectedTile].kind === spec.kind) {
             place(spec, selectedTile);
           } else if (selectedTile) {
             selection.textContent = destinationPrompt(selectedTile);
@@ -664,10 +772,10 @@
           const source = selectedAttribute;
           const chosen = selectedTile;
           if (source) placeAttribute(prefix,source.id,source.entity);
-          else if (chosen && tiles[chosen].kind === "attribute") placeAttribute(prefix,chosen);
+          else if (chosen && catalog[chosen].kind === "attribute") placeAttribute(prefix,catalog[chosen].field || chosen);
           else selection.textContent = "Select an attribute from the bank or a placed attribute to move.";
         });
-        dropTarget(card,"attribute",payload=>placeAttribute(prefix,payload.id,payload.entity));
+        dropTarget(card,"attribute",payload=>placeAttribute(prefix,catalog[payload.id].field || payload.id,payload.entity));
         card.append(addSlot(prefix + "Name", "erd-name-slot", "Entity name"),rows,drop);
         attributeZones.set(prefix,{card,rows,drop});
         return card;
@@ -704,7 +812,7 @@
       function paintAttributes() {
         fieldTargets.clear();
         attributeZones.forEach(({card,rows,drop},entityId)=>{
-          const acceptsAttributes = Boolean(selectedAttribute || (selectedTile && tiles[selectedTile].kind==="attribute"));
+          const acceptsAttributes = Boolean(selectedAttribute || (selectedTile && catalog[selectedTile].kind==="attribute"));
           card.classList.toggle("erd-attribute-target",acceptsAttributes);
           drop.classList.toggle("erd-accepts",acceptsAttributes);
           rows.replaceChildren();
@@ -723,11 +831,11 @@
             const activeAttribute = selectedAttribute?.id === name && selectedAttribute.entity === entityId;
             field.setAttribute("aria-pressed",String(activeAttribute));
             field.draggable = true;
-            field.addEventListener("dragstart",event=>startDrag(event,name,{entity:entityId}));
+            field.addEventListener("dragstart",event=>startDrag(event,exercise.tiles?"attribute:"+name:name,{entity:entityId}));
             field.addEventListener("dragend",clearDrag);
             field.addEventListener("click",()=>{
               const role = selectedTile;
-              if (role && tiles[role].kind==="key") {
+              if (role && catalog[role].kind==="key") {
                 placeKey(entityId,name,role);
                 return;
               }
@@ -767,13 +875,13 @@
               row.append(el("small","erd-attribute-status",status));
               field.setAttribute("aria-label",field.getAttribute("aria-label")+". "+status);
             }
-            row.classList.toggle("erd-key-target",Boolean(selectedTile && tiles[selectedTile].kind==="key"));
+            row.classList.toggle("erd-key-target",Boolean(selectedTile && catalog[selectedTile].kind==="key"));
             dropTarget(row,"key",payload=>placeKey(entityId,name,payload.id,payload));
             rows.append(row);
           });
         });
       }
-      function link(verb, from, to, label = verb) {
+      function linkControl(verb, from, to, label = verb) {
           const connector = el("div", "erd-connector");
           const row = el("div", "erd-link-row");
           const line = addSlot(verb + "Line", "erd-line-slot", "Line");
@@ -782,9 +890,15 @@
           connector.append(el("span", "erd-verb", label), row);
           return connector;
       }
-      if (exercise.type === "erd") {
-        board.append(entity("left", ""), link("books", "booksParent", "booksChild"), entity("centre", ""),
-          link("attends", "attendsChild", "attendsParent", "is attended by"), entity("right", ""));
+      if (exercise.board) {
+        const boardType = exercise.board==="network"?"network":"chen";
+        updateBranchLabels=window.ICT200_ERD_PRACTICE_BOARD[boardType](board,exercise,{
+          el,entity,slot:addSlot,read:id=>placed[id],tileLabel:id=>catalog[id]?.label,
+          fieldPresent:(id,name)=>byEntity[id]?.has(name)
+        });
+      } else if (exercise.type === "erd") {
+        board.append(entity("left", ""), linkControl("books", "booksParent", "booksChild"), entity("centre", ""),
+          linkControl("attends", "attendsChild", "attendsParent", "is attended by"), entity("right", ""));
       } else {
         const [centreId,leftId,rightId] = mixed ? ["RENTAL","SALARY_DEDUCTION","AUTO_DEBIT"] : ["centre","left","right"];
         const canvas = mixed ? el("div","exam-canvas") : board;
@@ -801,7 +915,7 @@
           }
           exercise.links.forEach(([parent,child,verb],i)=>{
             const id = "link"+i;
-            const connector=link(id,id+"Parent",id+"Child",verb);
+            const connector=linkControl(id,id+"Parent",id+"Child",verb);
             connector.style.gridArea=id;
             connector.dataset.from=parent;
             connector.dataset.to=child;
@@ -853,18 +967,18 @@
           const supertypeFields = byEntity.centre;
           leftLabel.textContent = supertypeFields.has(flag("left")) ? flag("left") : "";
           rightLabel.textContent = supertypeFields.has("Role") ? "Role" : supertypeFields.has(flag("right")) ? flag("right") : "";
-          const role = side => supertypeFields.has("Role") && ["volunteer","donor"].includes(name(side)) ? "Role = " + tiles[name(side)].label : "";
+          const role = side => supertypeFields.has("Role") && ["volunteer","donor"].includes(name(side)) ? "Role = " + catalog[name(side)].label : "";
           voluntaryRole.textContent = role("left");
           donorRole.textContent = role("right");
         };
       }
-      const relationshipSlots = mixed
+      const relationshipSlots = exercise.linksForBoard || (mixed
         ? exercise.links.map(([parent,child,verb],i)=>({parent,child,verb,
           slots:["link"+i+"Parent","link"+i+"Line","link"+i+"Child"]}))
         : exercise.type==="erd" ? [
           {parent:"PATIENT",child:"APPOINTMENT",verb:"books",slots:["booksParent","booksLine","booksChild"]},
           {parent:"DOCTOR",child:"APPOINTMENT",verb:"attends",slots:["attendsParent","attendsLine","attendsChild"]}
-        ] : [];
+        ] : []);
       const relationshipTiles = {
         "1":"one","0..1":"zeroOne","1..*":"oneMany","0..*":"zeroMany",
         Identifying:"solid","Non-identifying":"dashed"
@@ -880,11 +994,11 @@
         refresh:update
       });
       exercise.palette.forEach(id => {
-        const tile = tiles[id];
+        const tile = catalog[id];
         const piece = button("erd-tile");
         piece.draggable = true;
         piece.dataset.tile = id;
-        piece.dataset.ink = inkFor(id);
+        piece.dataset.ink = inkFor(id,tile);
         piece.setAttribute("aria-label", tileLabel(tile));
         tileContent(piece, tile);
         piece.addEventListener("click", () => {
@@ -904,48 +1018,51 @@
           entity:"Choose an entity name slot.", attribute:"Choose Add attribute inside an entity.",
           key:fieldTargets.size ? "Choose a placed attribute." : "Place an attribute first, then give it a key.",
           end:"Choose an end of a relationship.", line:"Choose the line between two relationship ends.",
-          category:"Choose the membership circle.", bars:"Choose the completeness bars."
+          category:"Choose the membership circle.", bars:"Choose the completeness bars.",
+          verb:"Choose the relationship diamond.",chenEnd:"Choose a Chen connectivity end.",
+          chenPair:"Choose a connectivity target.",oval:"Choose an attribute oval."
         };
-        return tileLabel(tiles[id]) + " selected. " + destinations[tiles[id].kind];
+        return tileLabel(catalog[id]) + " selected. " + destinations[catalog[id].kind];
       }
       function update(message) {
-        window.ICT200_STORE.write("ict200-erd-draft-"+active,{placed,group:currentGroup,fields:Object.fromEntries(Object.entries(byEntity).map(([id,rows])=>[id,[...rows]]))});
+        saveDraft();
         groupNav.value = currentGroup;
         search.hidden = currentGroup !== "attribute" || !searchable;
         const term = search.hidden ? "" : search.value.trim().replaceAll(" ","_").toLowerCase();
         let visibleTiles = 0;
         paletteButtons.forEach((piece, id) => {
-          piece.hidden = tiles[id].kind !== currentGroup || !tiles[id].label.toLowerCase().includes(term);
+          piece.hidden = catalog[id].kind !== currentGroup || !catalog[id].label.toLowerCase().includes(term);
           if (!piece.hidden) visibleTiles++;
           piece.setAttribute("aria-pressed", String(selectedTile === id));
         });
         noMatches.hidden = visibleTiles !== 0;
         slotButtons.forEach(({target, placeholder}, id) => {
           const spec = specs.get(id);
-          const tile = tiles[placed[id]];
+          const tile = catalog[placed[id]];
           const result = outcome.find(item => item.id === id);
           target.replaceChildren();
           if (tile) tileContent(target, tile, true);
           else target.append(el("span", null, placeholder));
           target.dataset.filled = String(Boolean(tile));
-          target.dataset.ink = tile ? inkFor(placed[id]) : spec.kind;
+          target.dataset.ink = tile ? inkFor(placed[id],tile) : spec.kind;
           target.draggable = Boolean(tile);
           target.dataset.result = result?.state || "";
           target.setAttribute("aria-pressed", String(selectedSlot === id));
           target.setAttribute("aria-label", spec.label + ": " + (tile ? tileLabel(tile) : "empty") + (result ? ". " + result.state : ""));
-          target.classList.toggle("erd-accepts", Boolean(selectedTile && tiles[selectedTile].kind === spec.kind));
+          target.classList.toggle("erd-accepts", Boolean(selectedTile && catalog[selectedTile].kind === spec.kind));
           if (result) target.append(el("small", "erd-slot-status", {correct:"Correct", revise:"Retry", missing:"Missing"}[result.state]));
         });
         paintAttributes();
         updateBranchLabels();
         clear.disabled = !selectedSlot || !placed[selectedSlot];
-        toSlot.disabled = (!selectedTile && !selectedAttribute) || (tiles[selectedTile]?.kind==="key" && !fieldTargets.size);
+        toSlot.disabled = (!selectedTile && !selectedAttribute) || (catalog[selectedTile]?.kind==="key" && !fieldTargets.size);
         selection.textContent = message || (selectedSlot ? "Selected slot: " + specs.get(selectedSlot).label :
           selectedAttribute ? "Selected " + selectedAttribute.id + ". Choose an entity to move it to." :
           selectedTile ? destinationPrompt(selectedTile) :
             "");
       }
       function clearFeedback() {
+        diagramComplete = false;
         outcome = [];
         fieldOutcome = null;
         feedback.replaceChildren();
@@ -971,7 +1088,7 @@
         selectedTile = "";
         selectedSlot = "";
         selectedAttribute = null;
-        currentGroup = "entity";
+        currentGroup = availableGroups[0];
         search.value = "";
         clearFeedback();
         update("Diagram cleared.");
@@ -984,8 +1101,9 @@
         const right = outcome.length - remaining.length;
         const fieldErrors = fieldOutcome.errors;
         const incomplete = remaining.length || fieldErrors.length;
-        const fieldScore = " " + fieldOutcome.correctAttributes + "/" + fieldOutcome.totalAttributes +
-          " attributes and " + fieldOutcome.correctKeys + "/" + fieldOutcome.totalKeys + " key roles correct.";
+        diagramComplete=!incomplete;
+        const fieldScore = fieldOutcome.totalAttributes ? " " + fieldOutcome.correctAttributes + "/" + fieldOutcome.totalAttributes +
+          " attributes and " + fieldOutcome.correctKeys + "/" + fieldOutcome.totalKeys + " key roles correct." : "";
         const score = right + " of " + outcome.length + " diagram slots correct." + fieldScore;
         feedback.replaceChildren(el("strong", null, score));
         scoreAnnouncement.textContent = score;
@@ -993,7 +1111,7 @@
         feedback.hidden = false;
         window.ICT200_V5.scrollToFeedback(feedback);
         if (incomplete) {
-          window.ICT200_PORTAL?.miss("erd/"+active,exercise.title);
+          if(!exercise.reading)window.ICT200_PORTAL?.miss("erd/"+active,exercise.title);
           const issues = [
             ...remaining.filter(item=>item.state==="revise"), ...fieldErrors.filter(item=>item.name),
             ...remaining.filter(item=>item.state==="missing"), ...fieldErrors.filter(item=>!item.name)
@@ -1027,7 +1145,23 @@
           }
         } else {
           feedback.append(el("p", null, exercise.explanation));
-          saveComplete(exercise.id);
+          if(exercise.board==="network"){
+            const references=exercise.linksForBoard.map(({child,parent,fk})=>[child,fk,parent]);
+            for(const group of exercise.hierarchyForBoard){
+              for(const child of Object.keys(group.children)){
+                const field=Object.keys(exercise.schema[child].fields).find(name=>exercise.schema[child].fields[name]==="pkfk");
+                if(field)references.push([child,field,group.parent]);
+              }
+            }
+            const lines=references.map(([child,fk,parent])=>{
+              const parentKey=Object.entries(exercise.schema[parent].fields)
+                .filter(([,role])=>role==="pk"||role==="pkfk").map(([name])=>name).join(" + ");
+              return child+"."+fk+" → "+parent+"."+parentKey;
+            });
+            if(lines.length)feedback.append(portalDetails("Foreign-key references",lines));
+          }
+          if(checks.every((item,i)=>responses[i]===item[1]))saveComplete(exercise.id);
+          else feedback.append(el("p",null,"Complete the business-rule questions to finish this exercise."));
         }
         update();
       });
@@ -1071,5 +1205,5 @@
     return svg;
   }
 
-  window.ICT200_ERD = {exercises, questions, mount, makeSymbol, navigationBar, questionNavigation, savedStep, focusTarget};
+  window.ICT200_ERD = {exercises, questions, practiceQuestions, mount, makeSymbol, navigationBar, questionNavigation, savedStep, focusTarget};
 })();
