@@ -2,7 +2,7 @@
 (() => {
   const D = window.ICT200_CATALOG;
   const S = window.ICT200_STORE;
-  const lms = "https://ufuture-lms.uitm.edu.my/home/";
+  const refresherRoute = "#course/erd-refresher";
   const navItems = [["course","Lecture notes"],["practice","Practice"],["exams","Past exams"],["assessments","Assessments"]];
   const lastKey = "ict200-portal-last";
   const errorKey = "ict200-portal-mistakes";
@@ -37,6 +37,7 @@
     [
       {title:"Tables and keys",url:"#ch3/notes/tables-and-keys",sub:"Chapter 3 · Lecture notes",terms:"primary key foreign key PK FK relational integrity"},
       {title:"Extended ERD",url:"#ch4/extended",sub:"Chapter 4-2",terms:"EERD overlapping disjoint completeness subtype"},
+      {title:"ERD refresher and checkpoints",url:refresherRoute,sub:"Lecture notes",terms:"ERD entities relationship cardinality connectivity M:N associative entity"},
       {title:"Group project forms and rubric",url:"#assessments/project",sub:"Assessment",terms:"cover page proposal presentation checklist declaration"},
       {title:"Set up MySQL Workbench",url:"#labs/1",sub:"SQL lab guide",terms:"install connection setup"},
       {title:"SQL Studio",url:"#sql",sub:"Practice",terms:"select DDL DML lab test group by query"},
@@ -88,14 +89,6 @@
     const ul=el("ul",null,"portal-list");
     for(const node of items) {const li=el("li"); li.append(node);ul.append(li);}
     return ul;
-  }
-  function university(label="Open ICT200 on UFUTURE") {
-    const a=link(label,lms,"button secondary");
-    return a;
-  }
-  function official(place) {
-    const card=group("University course area","Sign in to UFUTURE, open ICT200 for your semester, then look for "+place+". Use the latest lecturer announcement for dates and submissions.");
-    card.append(university());return card;
   }
   function formatSize(bytes) {
     return bytes>=1048576 ? (bytes/1048576).toFixed(1)+" MB" : Math.max(1,Math.round(bytes/1024))+" KB";
@@ -383,7 +376,11 @@
     }
     studios.append(studioLinks);
     const misses=Object.keys(S.read(errorKey,{})).length;
-    if(misses)studios.append(link("Review mistakes ("+misses+")","#mistakes","study-mistakes"));
+    if(misses){
+      const review=link("","#mistakes","study-mistakes");
+      review.append(icon("review"),el("span","Review mistakes"),el("span",misses+" to retry","study-mistake-count"));
+      studios.append(review);
+    }
     page.append(studios);
     out.append(page);
   }
@@ -413,14 +410,17 @@
     contents.append(el("h2",name),list(points.map(text=>el("span",text))));
     const exampleBlock=el("div",null,"portal-example");
     exampleBlock.append(el("strong","Example"),el("p",example));
-    contents.append(exampleBlock,link("Original slides on UFUTURE",lms,"portal-slide-link"));
+    contents.append(exampleBlock);
+    if(key==="ch4" || key==="extended"){
+      contents.append(link("ERD refresher and checkpoints",refresherRoute,"button secondary lecture-refresher-link"));
+    }
     wrap.append(side,contents);
     return wrap;
   }
   function chapters(out,activity) {
     out.append(title(activity?"Chapter practice":"Lecture notes",activity?
       "Choose a chapter for short questions and flashcards.":
-      "Choose a chapter. Find the original slides in ICT200 on UFUTURE."));
+      "Choose a chapter or revisit the ERD basics."));
     const grid=el("div",null,"portal-grid portal-chapter-grid");
     for(const c of window.ICT200_CONTENT.chapters) {
       const route="#"+c.id+(activity?"/questions":"/notes");
@@ -430,7 +430,12 @@
           "#ch4/extended"+(activity?"/questions":"/notes")));
       }
     }
-    out.append(grid,university());
+    if(!activity){
+      const refresher=shortcut("ERD refresher and checkpoints","Review relationships and try three short questions.",refresherRoute,"diagram");
+      refresher.classList.add("lecture-refresher-shortcut");
+      out.append(refresher);
+    }
+    out.append(grid);
   }
   function labs(out,id) {
     const sequence=r=>Number(r.id.match(/ICT200-(?:Lab|Week)-(\d+)-/)?.[1]||99);
@@ -467,7 +472,7 @@
       docs.prepend(warning,link("Database recovery","#help/recovery"));
     }
     out.append(title(id==="implementation"?"Project database implementation":guide.title,"",link("← All lab guides","#labs")),docs,
-      strip(link("Open SQL Studio","#sql","button"),university("Open ICT200 on UFUTURE")));
+      strip(link("Open SQL Studio","#sql","button")));
   }
   function assessments(out,active) {
     const items=[
@@ -478,7 +483,7 @@
     ];
     const entry=items.find(i=>i[0]===active);
     if(!entry) {
-      out.append(title("Assessments","Use these resources to practise. Get current instructions, scope and deadlines from UFUTURE."));
+      out.append(title("Assessments","Use these resources to practise. Follow your lecturer’s announcements for current instructions and deadlines."));
       const grid=el("div",null,"portal-grid portal-home-grid");
       for(const [id,label,detail] of items)grid.append(shortcut(label,detail,"#assessments/"+id));
       out.append(grid);
@@ -520,7 +525,6 @@
       const g=group("Plan your revision");
       g.append(strip(link("Chapters 1–6","#course/chapters","button secondary"),link("Past exams","#exams","button"),link("Normalization cases","#normalize","button secondary")));out.append(g);
     }
-    out.append(official(active==="project"?"the Group Project submission and latest announcement":entry[1]+" announcements"));
   }
   function exams(out,code) {
     window.ICT200_PAPER_INDEX(out,code);
@@ -586,13 +590,69 @@
       ["SQL Studio","Write and check queries from past exams and practice sets.","#sql","sql"]
     ])studios.append(shortcut(...item));
     const study=el("div",null,"portal-grid portal-study-grid");
+    const misses=Object.keys(S.read(errorKey,{})).length;
     for(const item of [
       ["Past exam objectives","Check Part A questions from eight papers.","#objectives","practice"],
       ["Chapter checks","Questions and flashcards by chapter.","#course/chapters","notes"],
       ["SQL lab guides","Guides and companion files.","#labs","practice"],
-      ["Review mistakes","Revisit questions you missed.","#mistakes","review"]
+      ["Review mistakes",misses ? (misses+" to retry") : "Revisit questions you missed.","#mistakes","review"]
     ])study.append(shortcut(...item));
     out.append(studios,study);
+  }
+  function reviewMistakes(out) {
+    const categories={
+      objectives:"Objective Practice",
+      erd:"ERD Studio",
+      sql:"SQL Studio",
+      normalize:"Normalization",
+      normalization:"Normalization",
+      course:"ERD refresher"
+    };
+    const attempts=Object.entries(S.read(errorKey,{})).reverse().map(([route,label])=>{
+      const family=route.split("/")[0];
+      return {route,label,category:categories[family] || "Chapter checks"};
+    });
+    const back=attempts.length?link("← Practice","#practice","portal-back"):null;
+    out.append(title("Review mistakes",null,back));
+    if(!attempts.length){
+      const empty=group("Nothing to retry","Questions you miss during practice will appear here.");
+      empty.classList.add("review-empty");
+      empty.append(link("Open practice","#practice","button"));
+      out.append(empty);
+      return;
+    }
+
+    const toolbar=el("div",null,"review-toolbar");
+    const count=el("p",null,"review-count");
+    count.setAttribute("role","status");
+    toolbar.append(count);
+    const used=[...new Set(attempts.map(item=>item.category))].sort();
+    const filter=el("select",null,"portal-picker");
+    filter.append(new Option("All activities",""),...used.map(name=>new Option(name,name)));
+    if(used.length>1){
+      const label=el("label","Activity","review-filter");
+      label.append(filter);
+      toolbar.append(label);
+    }
+    const rows=el("ul",null,"review-list");
+    function paint(){
+      const matches=filter.value?attempts.filter(item=>item.category===filter.value):attempts;
+      count.textContent=matches.length+(matches.length===1?" question":" questions")+" to retry";
+      rows.replaceChildren(...matches.map(({route,label,category})=>{
+        const row=el("li");
+        const retry=link("","#"+route,"review-item");
+        const details=el("span",null,"review-item-label");
+        details.append(el("small",category),el("strong",label));
+        const action=el("span","Retry →","review-item-action");
+        action.setAttribute("aria-hidden","true");
+        retry.append(details,action);
+        row.append(retry);
+        return row;
+      }));
+    }
+    filter.addEventListener("change",paint);
+    out.append(toolbar,rows);
+    paint();
   }
   function help(out,recovery) {
     out.append(title(recovery?"Database recovery":"Help","ICT200 materials and official university support."));
@@ -607,8 +667,8 @@
     } else {
       const g=group("Set up SQL","You can use SQL Studio in your browser. Use MySQL Workbench for a full lab and database setup.");
       g.append(strip(link("MySQL setup guide","#labs/1","button secondary"),link("MySQL Workbench manual","https://dev.mysql.com/doc/workbench/en/","button secondary"),link("Database recovery","#help/recovery","button secondary")));
-      const h=group("Find help or report an issue","Contact your lecturer in UFUTURE. Include the activity title, question number, browser and what happened. Leave out passwords and personal records.");
-      h.append(university(),link("Saved work and offline options","#settings","button secondary"),link("Key terminology","#ch3","button secondary"));
+      const h=group("Report an issue","Tell your lecturer which activity or question you opened, what browser you used and what happened.");
+      h.append(strip(link("Saved work and offline options","#settings","button secondary"),link("Key terminology","#ch3","button secondary")));
       out.append(g,h);
     }
   }
@@ -662,14 +722,10 @@
     else if(id==="search")search(out);
     else if(id==="settings")settings(out);
     else if(id==="normalize")window.ICT200_EXAM_NORMALIZATION.render(out,sub,step,view);
-    else if(id==="mistakes") {
-      out.append(title("Review mistakes","Try again or open a related exercise."));
-      const m=Object.entries(S.read(errorKey,{}));
-      if(m.length)out.append(list(m.reverse().map(([id,label])=>link(label,"#"+id,"portal-resource"))));
-      else out.append(el("p","No activities to revisit yet."),link("Open practice","#practice","button"));
-    } else return false;
+    else if(id==="mistakes")reviewMistakes(out);
+    else return false;
     document.title=(out.querySelector("h1")?.textContent || "Revision hub")+" · ICT200";
     return true;
   }
-  window.ICT200_PORTAL={header,markNav,render,noteTopics,remember,syncRoute,miss,resolve,assisted,isAssisted,reviewed,recordPass,progress,progressLabels,el,link,button,group,title,list,strip,official,university,resource,disclosure,slug,noteRoute,chapterTitle,topicRoute};
+  window.ICT200_PORTAL={header,markNav,render,noteTopics,remember,syncRoute,miss,resolve,assisted,isAssisted,reviewed,recordPass,progress,progressLabels,el,link,button,group,title,list,strip,resource,disclosure,slug,noteRoute,chapterTitle,topicRoute};
 })();

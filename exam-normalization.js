@@ -131,8 +131,7 @@
     body.append(P.el("p",null,"norm-report-fields"));
     body.lastChild.append(P.el("strong","Report fields"),P.el("br"),columns.join(", "));
     if (index === 6) body.append(P.el("p",info.erd));
-    body.append(P.link("Find the question in " + model.term,"#exams/" + model.code)," · ",
-      P.link("Open original via UFUTURE","https://ufuture-lms.uitm.edu.my/home/"));
+    body.append(P.link("Find the question in " + model.term,"#exams/" + model.code));
     return body;
   }
 

@@ -461,27 +461,88 @@
         }
       });
     }
-    if(m.id==="erd" || m.id==="sql"){
+    if(m.id==="sql"){
       const refresher=el("details","erd-refresher");
-      refresher.append(el("summary",null,m.id==="erd"?"ERD refresher and checkpoints":"SQL refresher and THEMEPARKDB checkpoints"));
+      refresher.append(el("summary",null,"SQL refresher and THEMEPARKDB checkpoints"));
       app.append(refresher);
       renderModulePractice(m,refresher);
-    } else renderModulePractice(m,app);
+    } else if(m.id!=="erd") renderModulePractice(m,app);
+  }
+  function renderErdRefresher(selection) {
+    const module=DATA.modules.find(item=>item.id==="erd");
+    const route="course/erd-refresher";
+    const active=choiceIndex(selection,null,module.exercises.length);
+    const checkpointRoute=route+"/"+(active+1);
+    const trail=portal.link("← Lecture notes","#course","portal-back");
+    app.append(portal.title("ERD refresher and checkpoints",null,trail));
+    const body=el("div","erd-lecture-refresher");
+    const tips=el("ol","erd-refresher-tips");
+    for (const {heading,body:text} of module.steps) {
+      const item=el("li");
+      item.append(el("strong",null,heading),el("p",null,text));
+      tips.append(item);
+    }
+    const recap=portal.disclosure("Refresher notes",tips);
+    recap.open=matchMedia("(min-width: 861px)").matches;
+    const checks=el("section","erd-refresher-checks");
+    checks.setAttribute("aria-label","ERD checkpoints");
+    checks.append(renderModuleCheckpoint(module,active,checkpointRoute),
+      pageControls(active,module.exercises.length,route,"ERD checkpoints"));
+    body.append(recap,checks);
+    app.append(body,portal.link("Open ERD Studio","#erd","button secondary erd-refresher-studio"));
+    portal.remember(checkpointRoute,"ERD refresher · Checkpoint "+(active+1));
   }
   function renderModulePractice(m,panel){
     const note=el("div","note-strip");note.append(el("strong",null,"How to use this: "),document.createTextNode("Read each short step, then try the checkpoint. For full worked examples, use the matching ICT200 lab/lecture handout."));panel.append(note);
     m.steps.forEach((s,i)=>{const box=card("step");box.append(el("span","step-number",String(i+1)),el("h2",null,s.heading),el("p",null,s.body));panel.append(box);});
     if(m.code){const title=el("h2",null,"One statement, one clear layout");title.style.marginTop="27px";panel.append(title);const code=el("pre","codebox");const lines=m.code.split("\n");lines.forEach((line,i)=>{if(i)code.append(document.createTextNode("\n"));let last=0;const tokens=/\bORDER BY\b|\bSELECT\b|\bFROM\b|\bDESC\b|\bTICKET_PRICE\b|\bTICKET_NO\b|\bTICKET\b/g;for(const hit of line.matchAll(tokens)){code.append(document.createTextNode(line.slice(last,hit.index)));const word=hit[0],cls=word==="DESC"?"order":/^(SELECT|FROM|ORDER BY)$/.test(word)?"kw":"name";code.append(el("span",cls,word));last=hit.index+word.length;}code.append(document.createTextNode(line.slice(last)));});panel.append(code);panel.append(el("p","muted tiny","In MySQL Workbench, select THEMEPARKDB before running this example. Compare the Result Grid and Action Output."));}
     const head=el("div","section-head");head.append(el("h2",null,"Try it yourself"),el("span","muted tiny","Three checkpoints · retry as needed"));panel.append(head);
-    m.exercises.forEach((p,j)=>{
-      const id=`${m.id}:exercise${j}`,box=card("card-pad module-practice");box.append(el("span","question-type",`Checkpoint ${j+1}`),el("h2",null,p.prompt));
-      const group=el("div","choices"),inputs=[];
-      p.choices.forEach((choice,i)=>{const label=el("label","choice"),input=el("input");input.type="radio";input.name=id;input.value=String(i);label.append(input,el("span",null,choice));group.append(label);inputs.push(input);});box.append(group);
-      const check=button("Check answer"),feedback=el("div","feedback");feedback.hidden=true;feedback.setAttribute("role","status");
-      check.addEventListener("click",()=>{const pick=inputs.find(input=>input.checked);feedback.hidden=false;if(!pick){feedback.className="feedback bad";feedback.textContent="Choose an answer first.";return;}const good=Number(pick.value)===p.correct;feedback.className=`feedback ${good?"good":"bad"}`;feedback.textContent=`${good?"Correct.":"Not yet. Try again."} ${p.explanation}`;if(good)saveCheck(id);});
-      box.append(check,feedback);if(isChecked(id))box.append(el("p","tiny muted","✓ Previously completed"));panel.append(box);
-    });
+    m.exercises.forEach((_,index)=>panel.append(renderModuleCheckpoint(m,index)));
     const a=el("a","button secondary","← Overview");a.href="#home";const row=el("div","button-row");row.append(a);panel.append(row);
+  }
+  function renderModuleCheckpoint(module,index,mistakeRoute) {
+    const item=module.exercises[index];
+    const id=module.id+":exercise"+index;
+    const box=card("card-pad module-practice");
+    const prompt=el("h2",null,item.prompt);
+    prompt.id="checkpoint-"+module.id+"-"+(index+1);
+    box.append(el("span","question-type","Checkpoint "+(index+1)),prompt);
+    const group=el("div","choices");
+    group.setAttribute("role","radiogroup");
+    group.setAttribute("aria-labelledby",prompt.id);
+    const inputs=item.choices.map((choice,i)=>{
+      const label=el("label","choice"),input=el("input");
+      input.type="radio";
+      input.name=id;
+      input.value=String(i);
+      label.append(input,el("span",null,choice));
+      group.append(label);
+      return input;
+    });
+    const check=button("Check answer"),feedback=el("div","feedback");
+    feedback.hidden=true;
+    feedback.setAttribute("role","status");
+    const completed=el("p","tiny muted checkpoint-completed","✓ Previously completed");
+    completed.hidden=!isChecked(id);
+    check.addEventListener("click",()=>{
+      const pick=inputs.find(input=>input.checked);
+      feedback.hidden=false;
+      if(!pick){
+        feedback.className="feedback bad";
+        feedback.textContent="Choose an answer first.";
+        return;
+      }
+      const good=Number(pick.value)===item.correct;
+      feedback.className="feedback "+(good?"good":"bad");
+      feedback.textContent=(good?"Correct. ":"Try again. ")+item.explanation;
+      if(good){
+        saveCheck(id);
+        completed.hidden=true;
+        if(mistakeRoute) portal.resolve(mistakeRoute);
+      } else if(mistakeRoute) portal.miss(mistakeRoute,item.prompt);
+    });
+    box.append(group,check,feedback,completed);
+    return box;
   }
   function migrateQuizMistakes() {
     const previous=store.read("ict200-portal-mistakes",{});
@@ -553,6 +614,12 @@
       if(token!==generation)return;
       app.replaceChildren();
     }
+    if(route==="course" && exerciseId==="erd-refresher"){
+      renderErdRefresher(view);
+      document.title="ERD refresher and checkpoints · ICT200";
+      finish();
+      return;
+    }
     if(portal.render(app,hash)){
       finish();
       return;
@@ -568,7 +635,6 @@
       window.ICT200_FEB_PRACTICE.render(app,exerciseId,view,{saveComplete:completeErd});
     } else if(module){
       if(!exercise || !erdView(exercise.id,view,exercise,step))renderModule(module,exercise?.id || (route!=="erd"?exerciseId:null),view);
-      if(route==="erd" && !exercise)app.prepend(portal.strip(portal.link("Past exams","#exams","button secondary")));
       if(route==="normalization")app.prepend(portal.strip(portal.link("All normalization cases","#normalize","button secondary")));
     } else {
       app.append(portal.title("Page unavailable","Choose an ICT200 section to continue."),portal.link("Return to Home","#home","button"));

@@ -178,7 +178,12 @@ html[data-look="night"] .v5-diagram-fk{color:#ffcf9a}
 .erd-workbench .erd-palette{scroll-margin-top:calc(var(--erd-hub-height) + .4rem)}
 .erd-feedback,.sql-feedback,#norm-exam-feedback{scroll-margin-top:calc(var(--erd-hub-height) + 3.5rem)}
 .erd-recall-tiles{display:none}
-#app .portal-erd-library .erd-library-answer{display:inline-flex;padding:.35rem .7rem;min-height:44px;font-size:.83rem;color:var(--portal-link)}
+#app .portal-erd-library .erd-library-answer{
+  display:inline-flex;align-items:center;justify-content:center;padding:.35rem .55rem;min-height:44px;
+  border:1px solid var(--portal-line);border-radius:.55rem;background:var(--portal-panel);
+  color:var(--portal-link);font-size:.8rem;font-weight:680;text-decoration:none
+}
+#app .portal-erd-library .erd-library-answer:hover{background:var(--portal-soft);border-color:var(--portal-control)}
 #app .portal-erd-library li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}
 html[data-look] body.erd-studio-page{background:var(--portal-bg)}
 html[data-look] body.erd-studio-page .erd-title{font-family:var(--v5-face);color:var(--portal-ink)}
@@ -761,4 +766,103 @@ html[data-look] body.erd-studio-page .erd-title{font-family:var(--v5-face);color
 #app .sql-exam-studio :is(summary,button,a.button):focus-visible {
   outline:2px solid var(--portal-link);
   outline-offset:2px;
+}
+#app .lecture-refresher-shortcut {
+  margin:.15rem 0 .75rem;
+  border-color:var(--portal-control);
+  background:var(--portal-soft);
+}
+#app .lecture-refresher-link { margin-block-start:.7rem }
+.erd-lecture-refresher {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);
+  align-items:start;
+  gap:.8rem;
+}
+#app .erd-lecture-refresher > details {
+  margin:0;
+  padding:0;
+  overflow:hidden;
+  background:var(--portal-panel);
+}
+#app .erd-lecture-refresher > details > summary {
+  min-height:44px;
+  padding:.6rem .8rem;
+  -webkit-tap-highlight-color:transparent;
+  background:var(--portal-soft);
+  color:var(--portal-link);
+}
+#app .erd-lecture-refresher > details[open] > summary { border-bottom:1px solid var(--portal-line) }
+.erd-refresher-tips {
+  margin:.65rem 0 .8rem;
+  padding-inline:2rem .85rem;
+}
+.erd-refresher-tips li + li { margin-block-start:.65rem }
+.erd-refresher-tips p { margin:.17rem 0 0;line-height:1.53 }
+.erd-refresher-checks { min-width:0 }
+#app .erd-refresher-checks .module-practice {
+  margin:0;
+  padding:.8rem;
+  border-radius:.75rem;
+}
+#app .erd-refresher-checks h2 { margin:.15rem 0 .65rem;font-size:clamp(1rem,3.5vw,1.23rem);line-height:1.4 }
+#app .erd-refresher-checks .choice {
+  align-items:center;
+  min-height:44px;
+  padding:.45rem .62rem;
+  line-height:1.4;
+}
+#app .erd-refresher-checks .choice input { flex:none;margin:0 }
+#app .erd-refresher-checks .checkpoint-completed { margin:.5rem 0 0 }
+#app .erd-refresher-studio { margin-top:.6rem }
+
+.study-mistakes svg { width:1rem;height:1rem;flex:none }
+.study-mistake-count {
+  padding:.09rem .38rem;
+  border-radius:.3rem;
+  background:var(--portal-soft);
+  color:var(--portal-ink);
+  font-size:.75rem;
+}
+.review-toolbar { display:flex;align-items:end;flex-wrap:wrap;gap:.5rem 1rem;margin-block:0 .7rem }
+.review-count { flex:1;margin:.35rem 0;color:var(--portal-muted);font-size:.9rem;font-weight:650 }
+.review-filter { display:grid;gap:.11rem;font-size:.8rem;font-weight:700 }
+#app .review-filter .portal-picker { min-height:44px;margin:0 }
+.review-list { display:grid;gap:.43rem;list-style:none;margin:0;padding:0 }
+#app .review-item {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:center;
+  gap:.55rem;
+  min-height:56px;
+  padding:.55rem .65rem;
+  border:1px solid var(--portal-line);
+  border-radius:.64rem;
+  background:var(--portal-panel);
+  color:var(--portal-ink);
+  text-decoration:none;
+}
+#app .review-item:hover { border-color:var(--portal-accent);background:var(--portal-soft) }
+#app .review-item:focus-visible,
+#app .erd-lecture-refresher summary:focus-visible { outline:2px solid var(--portal-link);outline-offset:2px }
+.review-item-label { display:grid;gap:.15rem;min-width:0;overflow-wrap:anywhere;line-height:1.38 }
+.review-item-label small { color:var(--portal-muted);font-size:.75rem;font-weight:660 }
+.review-item-label strong { font-size:.91rem;font-weight:700 }
+.review-item-action {
+  padding:.3rem .42rem;
+  border-radius:.44rem;
+  background:var(--portal-soft);
+  color:var(--portal-link);
+  font-size:.8rem;
+  font-weight:750;
+  white-space:nowrap;
+}
+
+@media(max-width:860px) {
+  .erd-lecture-refresher { grid-template-columns:minmax(0,1fr);gap:.55rem }
+}
+@media(max-width:380px) {
+  .review-toolbar { align-items:stretch;flex-direction:column;gap:.3rem }
+  .review-filter .portal-picker { max-width:none;width:100% }
+  .review-item-action { padding-inline:.35rem;font-size:.75rem }
 }

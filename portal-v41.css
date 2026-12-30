@@ -293,7 +293,6 @@ body > .skip-link:focus {transform:none;}
 }
 .portal-reading .portal-list li {padding:.26rem 0;border:0;}
 .portal-example {padding:.66rem .8rem;}
-.portal-slide-link {display:inline-flex;align-items:center;min-height:44px;margin-top:.35rem;}
 .chapter-views {gap:.24rem;margin:.48rem 0 1rem;}
 #app .chapter-views a {
   min-height:44px;

@@ -14,7 +14,9 @@
     out.append(P.title(title,"February 2026 · Part B Q2(a) · adapted activity · 4 marks"));
     const intro=P.el("details",null,"portal-disclosure chen-source");
     intro.open=matchMedia("(min-width: 960px)").matches;
-    intro.append(P.el("summary","Read the question context"),P.el("p","Identify the connectivity of each Chen relationship using the business rules beside its diagram. Those rules are supplied for this adaptation. The original question is available on UFUTURE."));
+    intro.append(P.el("summary","Read the question context"),
+      P.el("p","Identify the connectivity of each Chen relationship using the business rules provided beside its diagram."),
+      P.link("Original exam question","past-papers/feb2026-question.pdf#page=6","button secondary"));
     const layout=P.el("div",null,"erd-study-grid");
     const work=P.el("div",null,"chen-work");
     layout.append(intro,work);
