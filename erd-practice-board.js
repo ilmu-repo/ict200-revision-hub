@@ -83,7 +83,7 @@
     }
 
     const connections=exercise.linksForBoard.map((link,i)=>{
-      const [points,[x,y,anchorX,anchorY,lx,ly]]=links[i];
+      const [points,[x,y,anchorX,anchorY,lx,ly],width]=links[i];
       const line=path(points,{"data-from":link.parent,"data-to":link.child});
       if(x!==anchorX||y!==anchorY){
         path([[anchorX,anchorY],[lx,ly]],{class:"erd-network-label-stem"});
@@ -98,7 +98,7 @@
       }
 
       const label=el("div","erd-network-link");
-      label.style.width=Math.min(126,Math.max(100,link.verb.length*6+54))+"px";
+      label.style.width=width+"px";
       label.append(el("strong","erd-verb",link.verb),slot(link.slots[1],"erd-line-slot","Line"));
       point(label,x,y,"erd-network-target");
       option(link.slots[1],exercise.schema[link.parent].label+" · "+link.verb+" · "+exercise.schema[link.child].label,label);

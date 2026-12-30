@@ -625,11 +625,11 @@ html[data-look] body.erd-studio-page .erd-title{font-family:var(--v5-face);color
 }
 #app .erd-network-record :is(.erd-name-slot,.erd-attribute-drop){min-height:44px}
 .erd-network-link{
-  display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center;gap:3px;
-  min-height:48px;padding:2px;border-radius:.4rem;background:var(--portal-panel)
+  display:grid;justify-items:center;align-content:center;gap:3px;height:66px;
+  padding:2px .35rem;border-radius:.4rem;background:var(--portal-panel)
 }
 .erd-network-link>.erd-verb{
-  font-size:.73rem;line-height:1.08;text-align:center
+  font-size:.8125rem;line-height:1.15;white-space:nowrap;text-align:center
 }
 #app :is(button.erd-network-target,.erd-network-link button,.erd-network-hierarchy button){
   min-width:44px;min-height:44px;padding:.18rem .25rem;font-size:.74rem;
@@ -643,7 +643,7 @@ html[data-look] body.erd-studio-page .erd-title{font-family:var(--v5-face);color
   position:absolute;top:100%;left:50%;transform:translateX(-50%);white-space:nowrap;pointer-events:none
 }
 .erd-network-link .erd-slot-status{
-  position:absolute;top:100%;right:0;white-space:nowrap;pointer-events:none
+  position:absolute;top:100%;left:50%;transform:translateX(-50%);white-space:nowrap;pointer-events:none
 }
 .erd-network-hierarchy{display:grid;gap:2px;justify-items:center;transform:translate(-50%,-22px)}
 .erd-network-hierarchy .erd-discriminator-label{

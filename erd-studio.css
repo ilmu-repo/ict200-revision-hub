@@ -271,8 +271,8 @@
 .erd-board-exam { overflow-x: auto; max-width: 100%; }
 .exam-canvas {
   display: grid;
-  min-width: 740px;
-  grid-template-columns: minmax(145px,1fr) minmax(110px,.65fr) minmax(185px,1.25fr) minmax(110px,.65fr) minmax(145px,1fr);
+  min-width: 789px;
+  grid-template-columns: minmax(145px,1fr) minmax(144px,.75fr) minmax(185px,1.25fr) minmax(144px,.75fr) minmax(145px,1fr);
   grid-template-areas:
     "PRODUCT_MODEL link0 PRODUCT_UNIT . ."
     ". . link2 . ."
@@ -287,6 +287,7 @@
   display: flex; flex-direction: column; justify-content: center;
   align-items: stretch; align-self: start; padding: 0; gap: 0; margin-top: 18px;
 }
+.exam-canvas .erd-connector:not(.exam-vertical) > .erd-verb { margin-bottom: .25rem; }
 .exam-canvas .erd-connector[data-from="PRODUCT_MODEL"] { align-self: end; margin: 0 0 18px; }
 .exam-canvas .erd-link-row { display: flex; width: 100%; align-items: center; }
 .exam-canvas .erd-link-row .erd-slot { min-width: 0; flex: 1; padding: 1px; min-height: 34px; font-size: .65rem; }
