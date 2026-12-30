@@ -893,7 +893,7 @@
       if (exercise.board) {
         const boardType = exercise.board==="network"?"network":"chen";
         updateBranchLabels=window.ICT200_ERD_PRACTICE_BOARD[boardType](board,exercise,{
-          el,entity,slot:addSlot,read:id=>placed[id],tileLabel:id=>catalog[id]?.label,
+          el,entity,controls,slot:addSlot,read:id=>placed[id],tileLabel:id=>catalog[id]?.label,
           fieldPresent:(id,name)=>byEntity[id]?.has(name)
         });
       } else if (exercise.type === "erd") {

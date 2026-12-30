@@ -1,5 +1,4 @@
-/* Native practice targets on the reviewed archive topology. SVG is used only
-   for edges. The draggable entity cards and targets are shared with TurQ Water. */
+/* Native practice targets on an aligned layout. Shapes never contain the answers. */
 (() => {
   "use strict";
 
@@ -9,127 +8,136 @@
     for(const [name,value] of Object.entries(attributes))node.setAttribute(name,value);
     return node;
   }
-  const numbers = text => (text.match(/-?\d+(?:\.\d+)?/g)||[]).map(Number);
-  function bounds(node){
-    const data=numbers(node.querySelector("polygon").getAttribute("points"));
-    const xs=data.filter((_,i)=>i%2===0),ys=data.filter((_,i)=>i%2===1);
-    return {left:Math.min(...xs),top:Math.min(...ys),right:Math.max(...xs),bottom:Math.max(...ys)};
-  }
 
-  function network(board,exercise,{el,entity,slot,read,fieldPresent,tileLabel}){
-    const original = new DOMParser().parseFromString(exercise.svg,"image/svg+xml").documentElement;
-    const [, , width,height] = numbers(original.getAttribute("viewBox"));
-    const [viewX,viewY] = numbers(original.getAttribute("viewBox"));
-    const graph = original.querySelector("g.graph");
-    const [offsetX,offsetY] = numbers(graph.getAttribute("transform").match(/translate\(([^)]+)\)/)[1]);
-    const records = Object.keys(exercise.schema);
-    const nodes = new Map([...graph.querySelectorAll("g.node")].map(node=>[node.querySelector("title").textContent,node]));
-    const rectangles = new Map(records.map(name=>[name,bounds(nodes.get(name))]));
-    const xScale = Math.max(1.85,...[...rectangles.values()].map(box=>160/(box.right-box.left)));
-    const yScale = Math.max(1.95,...[...rectangles.values()].map(box=>178/(box.bottom-box.top)));
-    const padding = 30;
-    const size=[width*xScale+2*padding,height*yScale+2*padding];
-    const px = x => (x+offsetX-viewX)*xScale+padding;
-    const py = y => (y+offsetY-viewY)*yScale+padding;
-    const canvas = el("div","erd-network-canvas");
+  function network(board,exercise,{el,entity,slot,read,fieldPresent,tileLabel,controls}){
+    const {cardSize,cases}=globalThis.ICT200_ERD_PRACTICE_LAYOUTS;
+    const {size,cards,links,hierarchies}=cases[exercise.id];
+    const canvas=el("div","erd-network-canvas");
     canvas.style.width=size[0]+"px";
     canvas.style.height=size[1]+"px";
     const layer=shape("svg",{viewBox:"0 0 "+size.join(" "),width:size[0],height:size[1],
       class:"erd-network-lines","aria-hidden":"true"});
-    const routes=shape("g",{transform:"translate("+px(0)+" "+py(0)+") scale("+xScale+" "+yScale+")"});
-    layer.append(routes);
     canvas.append(layer);
     board.append(canvas);
     board.tabIndex=0;
-    board.setAttribute("aria-label","Diagram. Scroll to reach more records and relationship controls, or choose One relationship.");
-    function point(node,x,y,center=true){
-      node.style.left=px(x)+"px";
-      node.style.top=py(y)+"px";
-      node.classList.add(center?"erd-network-target":"erd-network-record");
+    board.setAttribute("aria-label","Diagram. Scroll or use Jump to to reach cards and relationship controls.");
+
+    function point(node,x,y,className){
+      node.style.left=x+"px";
+      node.style.top=y+"px";
+      node.classList.add(className);
       canvas.append(node);
     }
-    for(const [name,box] of rectangles){
+
+    function path(points,attrs={}){
+      const line=shape("path",{d:"M"+points.map(p=>p.join(",")).join("L"),...attrs});
+      layer.append(line);
+      return line;
+    }
+
+    const targets=new Map();
+    const recordCards=new Map();
+    const navigator=el("label","erd-network-navigator","Jump to");
+    navigator.hidden=true;
+    const select=el("select","portal-picker");
+    select.setAttribute("aria-label","Jump to diagram item");
+    select.add(new Option("Choose a card or link",""));
+    navigator.append(select);
+    controls.append(navigator);
+
+    function option(value,label,target){
+      select.add(new Option(label,value));
+      targets.set(value,target);
+    }
+
+    function show(target){
+      const viewport=board.getBoundingClientRect();
+      const place=target.getBoundingClientRect();
+      board.scrollTo({
+        left:board.scrollLeft+place.left-viewport.left-(board.clientWidth-place.width)/2,
+        top:board.scrollTop+place.top-viewport.top-(board.clientHeight-place.height)/2,
+        behavior:"instant"
+      });
+    }
+
+    select.addEventListener("change",()=>{
+      const target=targets.get(select.value);
+      if(!target)return;
+      show(target);
+      const button=target.matches("button") ? target : target.querySelector("button");
+      button?.focus({preventScroll:true});
+      select.value="";
+    });
+
+    for(const [name,[x,y]] of Object.entries(cards)){
       const isSubtype=exercise.hierarchyForBoard.some(item=>Object.hasOwn(item.children,name));
       const card=entity(name,isSubtype?"erd-subtype":"");
       const title=el("strong","erd-network-label",exercise.schema[name].label);
       card.prepend(title);
-      card.style.width=(box.right-box.left)*xScale+"px";
-      card.style.height=(box.bottom-box.top)*yScale+"px";
+      card.style.width=cardSize[0]+"px";
+      card.style.height=cardSize[1]+"px";
       card.dataset.record=name;
-      point(card,box.left,box.top,false);
+      point(card,x,y,"erd-network-record");
+      option(name,exercise.schema[name].label,card);
+      recordCards.set(name,{card,title});
     }
-    const centerFirst=new ResizeObserver(()=>{
-      if(!board.clientWidth)return;
-      centerFirst.disconnect();
-      if(board.clientWidth>=680)return;
-      const first=[...canvas.querySelectorAll(".erd-network-record")].sort((a,b)=>
-        a.offsetTop-b.offsetTop || a.offsetLeft-b.offsetLeft
-      )[0];
-      board.scrollTo({
-        left:Math.max(0,first.offsetLeft-(board.clientWidth-first.offsetWidth)/2),
-        top:Math.max(0,first.offsetTop-12)
-      });
-    });
-    centerFirst.observe(board);
 
-    const byEdge = new Map(exercise.linksForBoard.map(link=>[link.parent+"->"+link.child,link]));
-    const connections=[];
-    for(const graphic of graph.querySelectorAll("g.edge")){
-      const name=graphic.querySelector("title").textContent;
-      const edge=graphic.querySelector("path");
-      if(!edge)continue;
-      const path=shape("path",{d:edge.getAttribute("d"),"vector-effect":"non-scaling-stroke"});
-      routes.append(path);
-      const link=byEdge.get(name);
-      if(!link)continue;
-      path.dataset.from=link.parent;
-      path.dataset.to=link.child;
-      const length=path.getTotalLength();
-      for(const i of [0,2]){
-        const start=i===0?0:length, direction=i===0?1:-1;
-        const towards=path.getPointAtLength(start);
-        const peek=path.getPointAtLength(start+Math.min(4,length/4)*direction);
-        const rate=Math.hypot((peek.x-towards.x)*xScale,(peek.y-towards.y)*yScale)/Math.min(4,length/4);
-        const here=path.getPointAtLength(start+Math.min(26/rate,length*.28)*direction);
-        const angle=Math.atan2(py(towards.y)-py(here.y),px(towards.x)-px(here.x))*180/Math.PI;
-        const button=slot(link.slots[i],"erd-end-slot erd-network-end","End");
-        button.style.setProperty("--end-rotation",angle+"deg");
-        point(button,here.x,here.y);
+    const connections=exercise.linksForBoard.map((link,i)=>{
+      const [points,[x,y,anchorX,anchorY,lx,ly]]=links[i];
+      const line=path(points,{"data-from":link.parent,"data-to":link.child});
+      if(x!==anchorX||y!==anchorY){
+        path([[anchorX,anchorY],[lx,ly]],{class:"erd-network-label-stem"});
       }
-      const text=graphic.querySelector("a text") || graphic.querySelector("text");
-      const mid=path.getPointAtLength(length/2);
+
+      for(const [index,a,b] of [[0,points[0],points[1]],[2,points.at(-1),points.at(-2)]]){
+        const dx=Math.sign(b[0]-a[0]),dy=Math.sign(b[1]-a[1]);
+        const button=slot(link.slots[index],"erd-end-slot erd-network-end","End");
+        const angle=Math.atan2(-dy,-dx)*180/Math.PI;
+        button.style.setProperty("--end-rotation",angle+"deg");
+        point(button,a[0]+23*dx,a[1]+23*dy,"erd-network-target");
+      }
+
       const label=el("div","erd-network-link");
+      label.style.width=Math.min(126,Math.max(100,link.verb.length*6+54))+"px";
       label.append(el("strong","erd-verb",link.verb),slot(link.slots[1],"erd-line-slot","Line"));
-      point(label,text?.hasAttribute("x")?Number(text.getAttribute("x")):mid.x,
-        text?.hasAttribute("y")?Number(text.getAttribute("y")):mid.y);
-      connections.push({link,path});
-    }
+      point(label,x,y,"erd-network-target");
+      option(link.slots[1],exercise.schema[link.parent].label+" · "+link.verb+" · "+exercise.schema[link.child].label,label);
+      return {link,line};
+    });
 
     const categories=exercise.hierarchyForBoard.map((group,i)=>{
-      const layout=nodes.get("H"+i);
-      const circle=layout.querySelector("circle");
-      routes.append(shape("path",{d:layout.querySelector("path").getAttribute("d"),"vector-effect":"non-scaling-stroke"}));
+      const [x,y,stems]=hierarchies[i];
+      stems.forEach(points=>path(points));
       const row=el("div","erd-network-hierarchy");
       const text=el("span","erd-discriminator-label");
       row.append(text,slot(group.membership,"erd-category-slot","Circle"),slot(group.required,"erd-bars-slot","Bars"));
-      point(row,Number(circle.getAttribute("cx")),Number(circle.getAttribute("cy"))+10);
+      point(row,x,y,"erd-network-target");
+      option(group.membership,exercise.schema[group.parent].label+" · specialization",row);
       return {group,text};
     });
-    return () => {
-      for(const {link,path} of connections){
-        path.dataset.line=read(link.slots[1]) || "";
-        if(read(link.slots[1])){
-          path.setAttribute("aria-label",link.child+"."+link.fk+" references "+link.parent);
-        }
+
+    const first=recordCards.values().next().value.card;
+    let positioned=false;
+    const observer=new ResizeObserver(()=>{
+      if(!board.clientWidth)return;
+      navigator.hidden=board.scrollWidth<=board.clientWidth+1 && board.scrollHeight<=board.clientHeight+1;
+      if(!positioned && board.clientWidth<size[0]){
+        board.scrollLeft=Math.max(0,first.offsetLeft-(board.clientWidth-first.offsetWidth)/2);
       }
+      positioned=true;
+    });
+    observer.observe(board);
+
+    return () => {
+      for(const {link,line} of connections)line.dataset.line=read(link.slots[1]) || "";
       for(const {group,text} of categories){
         const visible=fieldPresent(group.parent,group.discriminator);
         text.textContent=visible?group.discriminator:"";
         for(const child of Object.keys(group.children)){
-          const card=canvas.querySelector('[data-record="'+CSS.escape(child)+'"] > .erd-network-label');
           const name=tileLabel(read(child+"Name"));
           const discriminator=visible&&group.children[name];
-          card.textContent=discriminator?group.discriminator+" = "+discriminator:exercise.schema[child].label;
+          recordCards.get(child).title.textContent=discriminator?
+            group.discriminator+" = "+discriminator:exercise.schema[child].label;
         }
       }
     };
