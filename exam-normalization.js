@@ -265,13 +265,13 @@
         if (event.target.matches("textarea, input, select")) lastInput = event.target;
       });
       const focusAnswer = () => (lastInput || box.querySelector("textarea, input, select") || box.querySelector("h2")).focus();
-      const closeReport = P.button("Close report",() => {reference.open = false; workspace.previousElementSibling.querySelector("button:last-child").click(); focusAnswer();},"button secondary norm-close-report");
+      const closeReport = P.button("Close report",() => {reference.open = false; workspace.previousElementSibling.querySelector("[data-norm-answer]").click(); focusAnswer();},"button secondary norm-close-report");
       reference.lastChild.append(closeReport);
       reference.querySelector("summary").addEventListener("click",event => {
         if (reference.open) {
           event.preventDefault();
           reference.open = false;
-          if(matchMedia("(max-width: 860px)").matches) workspace.previousElementSibling.querySelector("button:last-child").click();
+          if(matchMedia("(max-width: 860px)").matches) workspace.previousElementSibling.querySelector("[data-norm-answer]").click();
           focusAnswer();
         }
       });
@@ -279,7 +279,9 @@
       answerColumn.append(box);
       workspace.append(reference,answerColumn);
       section.append(workspace);
-      window.ICT200_V5.tabs(workspace,[["Report",reference,()=>{reference.open=true;}],[worked?"Answer":"Practise",answerColumn]],1);
+      const mobileTabs=window.ICT200_V5.tabs(workspace,[["Report",reference,()=>{reference.open=true;}],[worked?"Worked answer":"Practise",answerColumn]],1);
+      mobileTabs.children[1].dataset.normAnswer="";
+      mobileTabs.append(P.button(worked?"Practise":"Worked answer",()=>go(index,worked?"practise":"worked"),"button secondary"));
       out.append(section);
 
       const navigation = P.strip();
@@ -317,7 +319,7 @@
         "Write one relation per line with its fields in parentheses. Use ! before each primary-key field.",
         "Remove partial dependencies. Use ! for each PK field and * for each FK. Number separate FKs in the same relation.",
         "Remove transitive dependencies. Use ! for each PK field and * for each FK. Number separate FKs in the same relation.",
-        "For each link, choose the number at both entity ends and the line style. Read the business rules for minimum participation."
+        "Choose both ends and the line style. Use the report rules to check if either side is optional."
       ];
       const tip = P.el("p",prompts[index]);
       tip.id = "norm-step-prompt";
@@ -396,7 +398,8 @@
         groups.forEach((group,i)=>group.classList.toggle("v5-link-away",i!==index));
       }
       if(groups.length){
-        const label=P.el("label","Relationship","v5-link-controls");
+        const label=P.el("label",null,"v5-link-controls");
+        relationPicker.setAttribute("aria-label","Relationship");
         groups.forEach((group,i)=>relationPicker.add(new Option((i+1)+" of "+groups.length+" · "+group.firstElementChild.textContent,String(i))));
         relationPicker.onchange=()=>showRelationship(Number(relationPicker.value));
         label.append(relationPicker);

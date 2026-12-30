@@ -295,8 +295,9 @@
       [key==="extended"?"ch4/questions/"+(items[active]+1):"ch4/extended/questions/"+(extendedQuestions.indexOf(items[active])+1)]:[];
     const current=route+"/"+(active+1);
     const legacy=[ch.id,ch.id+"/questions",...(key==="extended"?["ch4/extended","ch4/extended/questions"]:[])];
-    wrap.append(controls,renderQuestion(ch.questions[items[active]],stableId,active+1,current,alternate,legacy,showCount),
-      pageControls(active,items.length,route,"Question navigation"));
+    const card=renderQuestion(ch.questions[items[active]],stableId,active+1,current,alternate,legacy,showCount);
+    card.querySelector(".quiz-buttons").append(pageControls(active,items.length,route,"Question navigation"));
+    wrap.append(controls,card);
     return wrap;
   }
   function normalizeAnswer(value) {return String(value).toLowerCase().normalize("NFKC").replace(/[^a-z0-9]+/g," ").trim();}
@@ -370,7 +371,9 @@
       const correct=q.type==="fill"?q.answers.some(answer=>normalizeAnswer(answer)===normalizeAnswer(filled)):
         Number(selected.value)===(q.type==="tf"?(q.answer?0:1):q.answer);
       feedback.className="feedback "+(correct?"good":"bad");
-      feedback.textContent=correct?"Correct. "+q.why:"Not yet. Recheck the wording and try again.";
+      feedback.textContent=correct?"Correct. "+q.why:
+        id==="ch4:q0"?"Count courses for one lecturer, then lecturers for one course.":
+        q.hint||"Try another answer or open the explanation for this question.";
       const misses=store.read("ict200-portal-mistakes",{});
       for(const olderRoute of legacy){
         if(misses[olderRoute]===q.prompt)portal.resolve(olderRoute);
@@ -386,7 +389,9 @@
     }
     check.addEventListener("click",evaluate);
     if(q.type==="fill")inputs[0].addEventListener("keydown",event=>{if(event.key==="Enter")evaluate();});
-    outer.append(check,feedback,status,explanation);
+    const actions=el("div","quiz-buttons");
+    actions.append(check);
+    outer.append(actions,feedback,status,explanation);
     paintStatus();
     return outer;
   }

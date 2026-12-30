@@ -328,6 +328,74 @@
     event.preventDefault();
     goToStep(a.hash.slice(1));
   });
+  function diagramModel(ex,index) {
+    if(ex.archive) {
+      const entry=ex.walk[index];
+      const final=index===ex.walk.length-1;
+      if(ex.chen.length || (!entry.svg && !final)) return null;
+      const visible=new DOMParser().parseFromString(entry.svg||ex.svg,"image/svg+xml");
+      const edgeNames=new Set([...visible.querySelectorAll("g.edge:has([data-erd-end]) > title")].map(title=>title.textContent));
+      const links=ex.links.filter(link=>edgeNames.has(link.parent+"->"+link.child)).map(link=>({
+        ...link,identifying:ex.entities[link.child].some(field=>field.name===link.fk && field.pk)
+      }));
+      const nodes=new Set([...visible.querySelectorAll("g.node > title")].map(title=>title.textContent));
+      const branches=ex.hierarchy.filter(([parent,,,,children])=>nodes.has(parent)&&Object.keys(children).every(name=>nodes.has(name)))
+        .map(([parent,discriminator,kind,bars,children])=>({parent,discriminator,kind,bars,children}));
+      const chain=ex.id==="jul2025-passport" && final && links.length===2 ?
+        [links[0],{...links[1],parent:links[1].child,child:links[1].parent,ends:[...links[1].ends].reverse(),verb:"is held by"}] : null;
+      return {entities:ex.entities,links,branches,chain};
+    }
+    const stage=lessons[ex.id].steps[index][5];
+    const fields=(source,filter=()=>true)=>{
+      let count=0;
+      return Object.entries(source).filter(filter).map(([name,key])=>({
+        name,role:key==="pk"?"PK":key==="pkfk"?"PK, FK1":key==="fk"?"FK"+(++count):""
+      }));
+    };
+    const link=(parent,child,verb)=>({parent,child,verb,ends:["1","0..*"],identifying:false});
+    if(ex.type==="mixed"){
+      const entities=Object.fromEntries(Object.entries(ex.schema).map(([name,record])=>[name,fields(record.fields)]));
+      const branches=stage>=5?[{parent:"RENTAL",kind:stage>=6?"d":"",bars:stage>=6?"total":"",
+        discriminator:stage>=6?"PAYMENT_PACKAGE":"",
+        children:{SALARY_DEDUCTION:stage>=6?"Salary deduction":"",AUTO_DEBIT:stage>=6?"Auto-debit":""}}]:[];
+      const links=stage>=4?ex.links.map(([p,c,v])=>link(p,c,v)):stage>=1?[link("PRODUCT_MODEL","PRODUCT_UNIT","has units")]:[];
+      return {entities,branches,links:stage===5||stage===6?[]:links};
+    }
+    if(ex.type==="erd"){
+      if(stage<4)return null;
+      return {entities:Object.fromEntries(Object.entries(ex.schema).map(([id,data])=>
+        [ex.answers[0][id+"Name"].toUpperCase(),fields(data.fields)])),
+        links:[link("PATIENT","APPOINTMENT","books"),link("DOCTOR","APPOINTMENT","attends")]};
+    }
+    const model=stage===0?exercises.find(e=>e.id==="roles"):ex;
+    const level=stage===0?5:stage;
+    if(level<2)return null;
+    const {category,bars}=model.answers[0];
+    return {
+      entities:Object.fromEntries(Object.entries(model.fields).map(([id,data])=>[id.toUpperCase(),
+        fields(data,([f])=>level>=3||!["IsVolunteer","IsDonor","Role"].includes(f))])),
+      branches:[{parent:"MEMBER",kind:level>=3?category:"",bars:level>=4?bars:"",
+        discriminator:level<3?"":category==="d"?"Role":"IsVolunteer · IsDonor",
+        children:{VOLUNTEER:level<3?"":category==="d"?"Role = VOLUNTEER":"IsVolunteer = Yes",
+          DONOR:level<3?"":category==="d"?"Role = DONOR":"IsDonor = Yes"}}]
+    };
+  }
+  function organiseStep(root) {
+    const step=root.querySelector(".step");
+    const viewport=step.querySelector(".diagram, .arc-figure");
+    if(!viewport)return;
+    const explanations=document.createElement("details");
+    explanations.className="worked-explanation";
+    const summary=document.createElement("summary");
+    summary.textContent="Read the reasoning";
+    explanations.append(summary);
+    for(const element of [...step.children]){
+      if(element===viewport)break;
+      if(!element.matches("h3,small"))explanations.append(element);
+    }
+    if(explanations.children.length>1)viewport.after(explanations);
+
+  }
   function show(){
     const [id,num]=location.hash.slice(1).split("/");
     const ex=exercises.find(e=>e.id===id);
@@ -359,9 +427,11 @@
       window.ICT200_PORTAL.remember("erd/"+id+"/answer/"+(index+1),question.title+" · Worked answer");
     }
     root.dataset.case=ex.id;
+    const referenceLine=question.section.includes(question.source.split(" · ")[0])
+      ? question.source : question.section+" / "+question.source;
     const parts=question.parts.length>1?'<nav class="parts" aria-label="Question parts">'+question.parts.map((p,i)=>
       '<a href="'+workedLink(p)+'" '+(p===id?'aria-current="page"':'')+'>Part ('+String.fromCharCode(97+i)+') · '+esc(lessons[p].title.split(" · ")[1])+'</a>').join("")+'</nav>':"";
-    root.innerHTML='<div class="question-title"><small>'+esc(question.section)+' / '+esc(question.source)+'</small><h1 tabindex="-1">'+esc(question.title)+'</h1>'+parts+'</div>'+
+    root.innerHTML='<div class="question-title"><small>'+esc(referenceLine)+'</small><h1 tabindex="-1">'+esc(question.title)+'</h1>'+parts+'</div>'+
       '<div class="erd-study-grid"><div class="erd-study-question">'+originalExercise(ex,open)+'</div>'+
       '<div class="reading-content"><label class="worked-step-nav">Step <select aria-label="Worked step">'+
       lesson.steps.map(([title],i)=>'<option value="'+(i+1)+'" '+(i===index?"selected":"")+'>'+(i+1)+'. '+esc(title)+'</option>').join("")+
@@ -369,6 +439,37 @@
       '<div class="controls"><button type="button" id="prev">Previous step</button><button type="button" id="next" class="next">Next step</button></div>'+
       (parts && index===lesson.steps.length-1 && id===question.parts[0]?'<a class="continue-part" href="'+workedLink(question.parts[1])+'">Continue to part (b) →</a>':'')+
       '</div></div>'+questionNav(question);
+    root.classList.toggle("has-worked-diagram",Boolean(root.querySelector(".step :is(.diagram,.arc-figure)")));
+    const passage=root.querySelector(".source-paper");
+    if(passage){
+      const questionButton=document.createElement("button");
+      questionButton.type="button";
+      questionButton.className="button secondary worked-source-jump";
+      questionButton.textContent="Question";
+      questionButton.onclick=()=>{
+        passage.open=true;
+        passage.querySelector("summary").focus({preventScroll:true});
+        if(window.frameElement) {
+          const top=window.frameElement.getBoundingClientRect().top+passage.getBoundingClientRect().top;
+          window.parent.scrollBy({top:top-64,behavior:"instant"});
+        } else passage.scrollIntoView({block:"start"});
+      };
+      root.querySelector(".worked-step-nav").append(questionButton);
+      const returnButton=document.createElement("button");
+      returnButton.type="button";
+      returnButton.className="button secondary worked-source-jump";
+      returnButton.textContent="Back to diagram";
+      returnButton.onclick=()=>{
+        passage.open=false;
+        const step=root.querySelector(".reading-content");
+        if(window.frameElement){
+          const top=window.frameElement.getBoundingClientRect().top+step.getBoundingClientRect().top;
+          window.parent.scrollBy({top:top-62,behavior:"instant"});
+        } else step.scrollIntoView({block:"start"});
+        questionButton.focus({preventScroll:true});
+      };
+      passage.append(returnButton);
+    }
     const navigation = window.ICT200_ERD.navigationBar(question,id,lesson.steps,index);
     navigation.append(hintControl());
     root.prepend(navigation);
@@ -385,9 +486,20 @@
       goToStep(id+"/"+event.target.value);
     };
     if(ex.archive)window.ICT200_ARCHIVE.bindStepView(root,show);
-    window.ICT200_V5.diagramTools(root);
+    organiseStep(root);
+    window.ICT200_V5.diagramTools(root,diagramModel(ex,index));
+    const nextQuestion=root.querySelector(".question-nav a.next-question");
+    if(index===lesson.steps.length-1 && nextQuestion){
+      const next=document.createElement("a");
+      next.className="button next";
+      next.textContent="Next question →";
+      next.href=nextQuestion.href;
+      root.querySelector("#next").replaceWith(next);
+    }
     for(const [key,change] of [["prev",-1],["next",1]]){
-      const b=document.getElementById(key); b.disabled=index+change<0||index+change>=lesson.steps.length;
+      const b=document.getElementById(key);
+      if(!b)continue;
+      b.disabled=index+change<0||index+change>=lesson.steps.length;
       b.onclick=()=>goToStep(ex.id+"/"+(index+1+change));
     }
   }

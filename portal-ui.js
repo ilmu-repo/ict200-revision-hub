@@ -332,7 +332,7 @@
     const form=el("form",null,"portal-home-search");
     const search=el("input");
     search.type="search";
-    search.placeholder="Search topics, exercises and exams";
+    search.placeholder="Search the hub";
     search.setAttribute("aria-label",search.placeholder);
     form.append(search,el("button","Search","button"));
     form.onsubmit=event=>{

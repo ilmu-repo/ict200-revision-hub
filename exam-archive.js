@@ -447,6 +447,20 @@
         showFeedback([],ids.length+" of "+ids.length+" correct. Choose another tile group.");
       }
     }
+    if(!c.chen.length) window.ICT200_V5.relationshipPractice(workbench,c.links.map((link,i)=>({
+      ...link,slots:["end"+i+"_0","strength"+i,"end"+i+"_1"],right:correct
+    })),{
+      read:id=>state.placed[id],
+      write:(id,value)=>{
+        state.placed[id]=value;
+        checked.delete(id);
+        feedback.hidden=true;
+        window.ICT200_STORE.write("ict200-erd-archive-"+c.id,state);
+      },
+      hints:()=>hints,
+      setHints:on=>{const input=find(".arc-toggle");input.checked=on;input.dispatchEvent(new Event("change"));},
+      refresh:()=>paint()
+    });
     find(".arc-check").onclick=()=>checkDiagram(false);
     find(".arc-check-all").onclick=()=>checkDiagram(true);
     find(".arc-extension")?.addEventListener("toggle",event=>{if(event.target.open)paint({start:true});});

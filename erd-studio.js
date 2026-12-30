@@ -822,39 +822,27 @@
           donorRole.textContent = role("right");
         };
       }
-      if(mixed){
-        const canvas=board.querySelector(".exam-canvas");
-        const relationPicker=el("select","portal-picker");
-        relationPicker.setAttribute("aria-label","Focus relationship");
-        const links=[...canvas.querySelectorAll("[data-relationship]")];
-        relationPicker.add(new Option("Whole diagram",""));
-        links.forEach((line,i)=>relationPicker.add(new Option(line.dataset.from+" "+line.dataset.relationship+" "+line.dataset.to,String(i))));
-        relationPicker.addEventListener("change",()=>{
-          const activeLink=relationPicker.value===""?null:links[Number(relationPicker.value)];
-          canvas.classList.toggle("v5-focus-link",Boolean(activeLink));
-          for(const child of canvas.children){
-            if(!activeLink)delete child.dataset.focusPart;
-            else child.dataset.focusPart=child===activeLink?"connector":
-              child.dataset.record===activeLink.dataset.from?"parent":child.dataset.record===activeLink.dataset.to?"child":"hide";
-          }
-          board.scrollLeft=0;
-        });
-        relationPicker.classList.add("v5-relationship-picker");
-        taskHelp.append(relationPicker);
-        const reveal=button("button secondary","Focus");
-        reveal.setAttribute("aria-label","Focus relationship");
-        reveal.addEventListener("click",()=>{
-          const picker=workbench.querySelector(".v5-relationship-picker");
-          if(picker){picker.remove(); taskHelp.append(picker);return;}
-          workbench.insertBefore(relationPicker,board);
-          relationPicker.focus();
-        });
-        controls.append(reveal);
-        workbench.addEventListener("ict200-focus-target",()=>{
-          relationPicker.value="";
-          relationPicker.dispatchEvent(new Event("change"));
-        });
-      }
+      const relationshipSlots = mixed
+        ? exercise.links.map(([parent,child,verb],i)=>({parent,child,verb,
+          slots:["link"+i+"Parent","link"+i+"Line","link"+i+"Child"]}))
+        : exercise.type==="erd" ? [
+          {parent:"PATIENT",child:"APPOINTMENT",verb:"books",slots:["booksParent","booksLine","booksChild"]},
+          {parent:"DOCTOR",child:"APPOINTMENT",verb:"attends",slots:["attendsParent","attendsLine","attendsChild"]}
+        ] : [];
+      const relationshipTiles = {
+        "1":"one","0..1":"zeroOne","1..*":"oneMany","0..*":"zeroMany",
+        Identifying:"solid","Non-identifying":"dashed"
+      };
+      const relationshipValues=Object.fromEntries(Object.entries(relationshipTiles).map(([value,id])=>[id,value]));
+      window.ICT200_V5.relationshipPractice(workbench,relationshipSlots.map(link=>({
+        ...link,right:id=>exercise.answers.some(answer=>answer[id]===placed[id])
+      })),{
+        read:id=>relationshipValues[placed[id]],
+        write:(id,value)=>place(specs.get(id),relationshipTiles[value]),
+        hints:()=>colourHints,
+        setHints:on=>{hintSwitch.checked=on;hintSwitch.dispatchEvent(new Event("change"));},
+        refresh:update
+      });
       exercise.palette.forEach(id => {
         const tile = tiles[id];
         const piece = button("erd-tile");

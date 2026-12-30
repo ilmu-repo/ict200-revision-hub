@@ -97,19 +97,25 @@
     node.append(element("summary",null,label),...children);
     return node;
   }
-  function workedQuery(sql) {
+  function workedQuery(sql, tableNames) {
     const code=element("pre","sql-worked");
     const tokens=sql.match(/--[^\n]*|#[^\n]*|\/\*[\s\S]*?(?:\*\/|$)|'(?:''|[^'])*(?:'|$)|"(?:""|[^"])*(?:"|$)|[A-Za-z_][\w$]*|\d+(?:\.\d+)?|\s+|./g)||[];
-    for(const token of tokens){
+    let previous="";
+    for(const [i,token] of tokens.entries()){
       let style="";
       if(/^(?:--|#|\/\*)/.test(token))style="comment";
       else if(/^['"]/.test(token))style="string";
       else if(/^\d/.test(token))style="number";
       else if(/^(SELECT|FROM|INNER|OUTER|LEFT|RIGHT|CROSS|JOIN|USING|ON|AS|WHERE|NOT|EXISTS|AND|OR|ORDER|GROUP|BY|HAVING|LIMIT|DESC|ASC|CASE|WHEN|THEN|ELSE|END|IN|IS|NULL|BETWEEN|LIKE|DISTINCT|CREATE|TABLE|PRIMARY|FOREIGN|KEY|REFERENCES|INSERT|INTO|VALUES|UPDATE|SET|WITH|INT|VARCHAR|DATE|DECIMAL|UNSIGNED|SMALLINT)$/i.test(token))style="keyword";
       else if(/^(COUNT|SUM|AVG|MIN|MAX|DATE_FORMAT|YEAR|CONCAT|UPPER|LOWER|ROUND|LENGTH)$/i.test(token))style="function";
-      else if(/^[a-z_]/i.test(token))style="identifier";
+      else if(/^[a-z_]/i.test(token)){
+        const introducesTable=/^(FROM|JOIN|INTO|UPDATE|REFERENCES|TABLE)$/i.test(previous);
+        style=tableNames.has(token.toUpperCase()) || introducesTable ? "table" :
+          tokens[i+1]==="." ? "qualifier" : "identifier";
+      }
       else if(/^[=<>+*\/!%-]$/.test(token))style="operator";
       code.append(style?element("span","sql-"+style,token):document.createTextNode(token));
+      if(token.trim())previous=token;
     }
     return code;
   }
@@ -136,6 +142,7 @@
     const set=knownSet ? setId : Object.keys(sets).find(k=>sets[k].exercises.some(t=>t.id===state.active)) || "themepark";
     const dataset=sets[set] || window.ICT200_THEMEPARK_SQL;
     const guided=Boolean(sets[set]);
+    const tableNames=new Set(dataset.tables.map(table=>table.name.toUpperCase()));
     const tasks=guided?dataset.exercises:themepark;
     let current=tasks.find(task=>task.id===exerciseId) || tasks.find(task=>task.id===state.active) ||
       tasks.find(task=>task.id===state.last?.[set]) || tasks[0];
@@ -162,6 +169,8 @@
     const options = element("select","sql-exercise-select");
     const selectLabel = element("label","sql-select-label");
     selectLabel.append(element("span",null,"Practice exercise"),options);
+    const queryTitle=element("p","sql-query-title");
+    const selectorTools=disclosure("Exercises");
     const task = element("div","sql-task");
     const title = element("h3");
     const prompt = element("p");
@@ -178,7 +187,7 @@
     const frame=element("div","sql-edit-frame");
     const highlight=element("pre","sql-highlight");highlight.setAttribute("aria-hidden","true");
     frame.append(highlight,editor);editorLabel.append(frame);
-    function recolour(){highlight.replaceChildren(...workedQuery(editor.value+"\n").childNodes);highlight.scrollTop=editor.scrollTop;highlight.scrollLeft=editor.scrollLeft;}
+    function recolour(){highlight.replaceChildren(...workedQuery(editor.value+"\n",tableNames).childNodes);highlight.scrollTop=editor.scrollTop;highlight.scrollLeft=editor.scrollLeft;}
     editor.addEventListener("scroll",()=>{highlight.scrollTop=editor.scrollTop;highlight.scrollLeft=editor.scrollLeft;});
     editor.addEventListener("input",recolour);
     const run = button("Run query","button secondary");
@@ -216,7 +225,7 @@
     sourcePane.append(questionArea,referencePane);
     const support=element("div","sql-guidance");
     const editorPane=element("div","sql-pane-editor");
-    editorPane.append(editorLabel,controls);
+    editorPane.append(queryTitle,editorLabel,controls);
     const work=element("div","portal-sql-work");
     work.append(sourcePane,editorPane);
     const selectors=element("div","portal-sql-selectors");
@@ -227,7 +236,10 @@
     const draftActions = element("div","sql-draft-actions");
     draftActions.append(reset);
     editorPane.append(output,support,draftActions,status);
-    section.append(heading,selectors,work);
+    selectorTools.append(selectors);
+    const studioHeader=element("header","sql-studio-header");
+    studioHeader.append(heading,selectorTools);
+    section.append(studioHeader,work);
     if(guided){
       const downloads=element("div","sql-downloads");
       for(const [file,label] of [["questions","Download questions (PDF)"],["answers","Download worked answers (PDF)"]]){
@@ -270,12 +282,14 @@
       tableReference?.remove();
       tableReference=schemas(dataset,exercise);
       references.prepend(tableReference);
+      selectorTools.open=false;
+      queryTitle.textContent=guided?"("+exercise.part+") "+exercise.title+" · "+exercise.marks+" marks":exercise.title;
       title.textContent=guided?"("+exercise.part+") "+exercise.title+" · "+exercise.marks+" marks":exercise.title;
       prompt.textContent=exercise.prompt;
       conditions.replaceChildren();
       if(exercise.reference)conditions.append(disclosure("Given information",grid({columns:exercise.reference[0],rows:exercise.reference[1]},"Given information")));
       const hint = exercise.hint ? disclosure("Show a hint",element("p",null,exercise.hint)) : null;
-      const solution = disclosure("Show worked answer",workedQuery(exercise.sql),element("p",null,exercise.explanation));
+      const solution = disclosure("Show worked answer",workedQuery(exercise.sql,tableNames),element("p",null,exercise.explanation));
       for (const item of [hint,solution].filter(Boolean)) {
         const usedHelp = () => (item === solution ? portal.reviewed : portal.assisted)(route(exercise.id),progressKey(exercise.id));
         item.firstElementChild.addEventListener("click",() => {
@@ -358,17 +372,20 @@
       const identical=data.comparison.ok &&
         JSON.stringify(data.expected.columns)===JSON.stringify(data.actual.columns) &&
         JSON.stringify(data.expected.rows)===JSON.stringify(data.actual.rows);
-      if(identical && window.matchMedia("(max-width: 760px)").matches){
-        results.append(disclosure("Show matching expected grid",expectedGrid));
-      } else results.append(expectedGrid);
+      results.classList.toggle("matching-sql-results",identical);
+      if(identical)results.append(disclosure("Show matching expected grid",expectedGrid));
+      else results.append(expectedGrid);
       feedback.hidden=false;
       feedback.className="feedback sql-feedback "+(data.comparison.ok?"good":"bad");
       const helped = portal.isAssisted(route());
       const independent = !helped || portal.progress(route(),progressKey()) === "Completed";
       feedback.append(element("strong",null,data.comparison.ok ?
-        (independent ? "Correct. " : "Correct with help. ") + data.comparison.message : data.comparison.message));
+        (independent ? "Correct. " : "Correct with help. ") +
+          (data.affected===undefined?count+" "+(count===1?"row matches.":"rows match."):data.comparison.message)
+        : data.comparison.message));
       const clue = data.comparison.ok ? current.explanation : reviewClue(current,data.actual,data.expected);
-      if (clue) feedback.append(element("p",null,clue));
+      if (clue && !data.comparison.ok) feedback.append(element("p",null,clue));
+      if (clue && data.comparison.ok) results.append(disclosure("Why this works",element("p",null,clue)));
       if (data.comparison.ok) {
         complete(current.id,{assisted:helped});
         portal.resolve(route());
