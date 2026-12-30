@@ -73,7 +73,7 @@ window.ICT200_LECTURE_NOTES = {
       "A multivalued attribute can have several values. In a relational design, a related table can store one value per row."
     ],"Store customer phone numbers in CUSTOMER_PHONE if each customer may have several. Chen notation uses a double oval for a multivalued attribute."],
     ["Connectivity and participation",[
-      "Connectivity says 1:1, 1:M or M:N. Cardinality at an end says the minimum and maximum number of related occurrences.",
+      "Connectivity describes how many occurrences of each entity can be related to one occurrence of the other (1:1, 1:M or M:N). Cardinality gives the minimum and maximum at each end.",
       "Read both ends. A circle means zero is allowed, a bar indicates one, and a crow’s foot indicates many.",
       "Chen diagrams use rectangles for entities, diamonds for relationships and ovals for attributes."
     ],"For one customer, count orders. The customer can have zero or many. For one order, count customers. The order has exactly one."],

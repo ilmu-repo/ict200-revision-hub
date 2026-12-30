@@ -141,3 +141,63 @@
 @container (min-width: 43rem) {
   .sql-grids:has(.sql-grid + .sql-grid) { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
+
+.sql-studio { min-width: 0; --sql-outline: #66858c; }
+html[data-look="night"] .sql-studio { --sql-outline: #789ba1; }
+.sql-studio :is(.sql-exercise-select,.sql-set-choice select) {
+  width: 100%;
+  min-height: 44px;
+  border-color: var(--sql-outline);
+}
+.sql-studio .portal-sql-selectors { margin-bottom: .65rem; }
+.sql-studio .portal-sql-work {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  gap: .45rem;
+}
+.sql-studio .sql-pane-editor { margin-top: 0; }
+.sql-studio :is(.sql-pane-question,.sql-pane-editor,.sql-output,.sql-grids) { min-width: 0; }
+.sql-studio .portal-sql-work .sql-task {
+  background: var(--wash);
+  overflow-wrap: anywhere;
+}
+.sql-studio details.sql-schemas { padding: 0 .65rem; margin: .35rem 0; }
+.sql-studio details.sql-schemas[open] { padding-bottom: .55rem; }
+.sql-studio :is(.sql-schemas,.sql-schema-table) > summary {
+  min-height: 44px;
+  padding-block: .57rem;
+}
+.sql-studio .sql-pane-editor .sql-edit-frame :is(.sql-editor,.sql-highlight) { min-height: 8.9rem; }
+.sql-studio .sql-editor { max-height: 65vh; border-color: #8fa8bd; }
+.sql-studio .sql-edit-frame:focus-within { outline: 2px solid var(--teal); outline-offset: 2px; }
+.sql-studio .sql-editor::selection { background: #b9e8f6; color: #152231; -webkit-text-fill-color: #152231; }
+.sql-studio .sql-editor:focus { outline: none; }
+.sql-studio .sql-pane-editor .sql-query-actions { margin: .48rem 0 0; }
+.sql-studio .sql-query-actions .button, .sql-draft-actions .button, .sql-downloads a { min-height: 44px; }
+.sql-downloads a { display: inline-flex; align-items: center; }
+.sql-output { margin-top: .65rem; border-top: 1px solid var(--line); padding-top: .5rem; }
+.sql-output .sql-output-label { margin: 0 0 .2rem; font-size: 1rem; }
+.sql-output .sql-action { margin: .2rem 0; }
+.sql-output .sql-feedback { margin: .45rem 0; }
+.sql-studio .sql-output .sql-grids { max-height: none; overflow: visible; margin-top: .5rem; }
+.sql-studio .sql-grid { max-height: 21rem; overscroll-behavior: contain; }
+.sql-studio .sql-grid caption { overflow-wrap: anywhere; }
+.sql-guidance { margin-top: .55rem; }
+.sql-draft-actions { margin-top: .65rem; padding-top: .5rem; border-top: 1px solid var(--line); }
+.sql-studio .sql-highlight { padding-inline-end: 2rem; }
+.sql-studio .sql-studio-progress { margin-block: .65rem .12rem; }
+@container (min-width: 48rem) {
+  .sql-studio .portal-sql-work { grid-template-columns: minmax(14rem,.85fr) minmax(0,1.4fr); gap: .8rem; }
+}
+@container (max-width: 30rem) {
+  .sql-studio .portal-sql-selectors > label {
+    display: grid;
+    grid-template-columns: 5.9rem minmax(0,1fr);
+    align-items: center;
+    gap: .4rem;
+  }
+  .sql-studio .portal-sql-selectors label > select { margin: 0; }
+  .sql-studio .portal-sql-selectors label > span { font-size: .9rem; line-height: 1.2; }
+  .sql-studio .portal-sql-work .sql-task { padding: .45rem .55rem; }
+  .sql-studio .portal-sql-work .sql-task p { margin-bottom: .15rem; }
+}

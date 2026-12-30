@@ -14,8 +14,13 @@
     } catch (_) { /* A fresh attempt also works without storage. */ }
     return {active:0, drafts:{}, verified:[]};
   }
-  function save(state) {
-    try { window.ICT200_STORE.setItem(STORAGE, JSON.stringify(state)); } catch (_) { /* Draft stays open. */ }
+  function save(state,{step,verified} = {}) {
+    const latest = load();
+    latest.active = state.active;
+    if (step) latest.drafts[step] = state.drafts[step];
+    if (verified) latest.verified = state.verified;
+    try { window.ICT200_STORE.setItem(STORAGE, JSON.stringify(latest)); } catch (_) { /* Draft stays open. */ }
+    return latest;
   }
   function clearSaved() {
     try { window.ICT200_STORE.removeItem(STORAGE); } catch (_) { /* Storage can be unavailable. */ }
@@ -102,29 +107,71 @@
     return result;
   }
 
-  function mount(parent, {completed, complete, resetProgress}) {
+  function symbol(value) {
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns,"svg");
+    svg.setAttribute("viewBox","0 0 45 26");
+    svg.setAttribute("aria-hidden","true");
+    svg.classList.add("erd-symbol");
+    const path = document.createElementNS(ns,"path");
+    const marks = {
+      one:"M28 5V21M36 5V21",
+      zeroOne:"M36 5V21",
+      zeroMany:"M34 13L45 5M34 13L45 21",
+      oneMany:"M26 5V21M34 13L45 5M34 13L45 21"
+    };
+    path.setAttribute("d","M0 13H45" + (marks[value] || ""));
+    path.setAttribute("fill","none");
+    path.setAttribute("stroke","currentColor");
+    path.setAttribute("stroke-width","1.7");
+    if (value === "dashed") path.setAttribute("stroke-dasharray","5 3");
+    svg.append(path);
+    if (value === "zeroOne" || value === "zeroMany") {
+      const circle = document.createElementNS(ns,"circle");
+      circle.setAttribute("cx","24");
+      circle.setAttribute("cy","13");
+      circle.setAttribute("r","4");
+      circle.classList.add("norm-symbol-circle");
+      svg.append(circle);
+    }
+    return svg;
+  }
+
+  function mount(parent, {completed, complete, resetProgress, stepId}) {
+    const portal = window.ICT200_PORTAL;
     let state = load();
     const {stages, columns} = model;
-    const isOpen = index => stages.slice(0,index).every(step => completed(step.id));
-    let active = Number.isInteger(state.active) && stages[state.active] && isOpen(state.active) ? state.active : 0;
+    const explicit = stages.findIndex(step => step.id === stepId);
+    let active = explicit >= 0 ? explicit : stages[state.active] ? state.active : 0;
+    const route = id => "normalization/" + id;
     const section = el("section","card card-pad norm-workshop");
     const title = el("h2",null,"Build a normalized database");
-    const introduction = el("p","muted","Work through the arts centre’s attendance report. Check each step to open the next one.");
+    const introduction = el("p","muted","Work through the arts centre’s attendance report in seven steps.");
     const ref = el("details","norm-source");
-    ref.open = active === 0;
-    const summary = el("summary",null,"Business rules and original report");
-    ref.append(summary,el("p",null,model.scenario),displayReport());
-    const stageNav = el("nav","norm-stage-list");
-    stageNav.setAttribute("aria-label","Normalization stages");
-    const navButtons = stages.map((step,index) => {
-      const control = button(step.label,"norm-step-button");
-      control.dataset.normStage = step.id;
-      control.addEventListener("click",() => activate(index));
-      stageNav.append(control);
-      return control;
-    });
-    const progress = el("p","norm-step-progress");
+    ref.open = window.matchMedia("(min-width: 960px)").matches;
+    const summary = el("summary",null,"Business rules and report");
     const area = el("div","norm-step-area");
+    let lastInput;
+    area.addEventListener("focusin",event => {
+      if (event.target.matches("input, select")) lastInput = event.target;
+    });
+    const focusAnswer = () => (area.contains(lastInput) ? lastInput : area.querySelector("input, select") || area.querySelector("h3")).focus();
+    const close = button("Close report","button secondary norm-close-report");
+    close.onclick = () => {ref.open = false; focusAnswer();};
+    summary.addEventListener("click",event => {
+      if (ref.open) {
+        event.preventDefault();
+        ref.open = false;
+        focusAnswer();
+      }
+    });
+    ref.append(summary,el("p",null,model.scenario),displayReport(),close);
+    const stagePicker = el("select","norm-select");
+    stagePicker.onchange = () => activate(Number(stagePicker.value),"picker");
+    const stageNav = pair("Step",stagePicker,"norm-exam-picker");
+    const progress = el("p","norm-step-progress");
+    const layout = el("div","norm-exam-layout");
+    layout.append(ref,area);
     const reset = button("Reset workshop","button ghost");
     reset.addEventListener("click",() => {
       if (!window.confirm("Clear this workshop’s answers and completed steps in this browser?")) return;
@@ -133,28 +180,29 @@
       state = load();
       activate(0);
     });
-    section.append(title,introduction,ref,stageNav,progress,area,reset);
+    section.append(title,introduction,stageNav,layout,progress,reset);
     parent.append(section);
 
-    function activate(index) {
-      if (!stages[index] || !isOpen(index)) return;
+    function remember() {
+      const step = stages[active];
+      portal.remember(route(step.id),"Arts-centre normalization · " + step.label);
+    }
+    function activate(index,focus) {
+      if (!stages[index]) return;
+      const next = route(stages[index].id);
+      if (!portal.syncRoute) { location.hash = "#" + next; return; }
+      portal.syncRoute(next);
       active = index;
       state.active = index;
-      save(state);
-      ref.open = false;
+      state = save(state);
+      remember();
       draw();
-      area.querySelector("h3")?.focus();
+      (focus === "picker" ? stagePicker : area.querySelector("h3")).focus();
     }
     function paintNav() {
-      navButtons.forEach((control,index) => {
-        const step = stages[index];
-        const done = completed(step.id);
-        control.disabled = !isOpen(index);
-        control.textContent = index+1 + ". " + step.label + (done ? " ✓" : "");
-        control.setAttribute("aria-label",step.label + (done ? ", complete" : control.disabled ? ", locked" : ""));
-        if (index === active) control.setAttribute("aria-current","step");
-        else control.removeAttribute("aria-current");
-      });
+      stagePicker.replaceChildren();
+      stages.forEach((step,index) => stagePicker.add(new Option(index+1 + ". " + step.label + (completed(step.id) ? " ✓" : ""),index)));
+      stagePicker.value = String(active);
       const done = stages.filter(step => completed(step.id)).length;
       progress.textContent = done + " of " + stages.length + " steps complete";
     }
@@ -171,12 +219,11 @@
       const interaction = el("div","norm-interaction");
       const controls = el("div","button-row norm-actions");
       const check = button("Check this step");
-      const next = button(stages[active+1] ? "Next: " + stages[active+1].label : "Review from the start","button secondary");
+      const next = button(stages[active+1] ? "Next step" : "Review from the start","button secondary");
       const feedback = el("div","feedback norm-feedback");
       feedback.setAttribute("role","status");
       feedback.hidden = true;
       const verified = el("div","norm-verified");
-      next.hidden = !completed(step.id);
       next.addEventListener("click", () => activate(active+1 < stages.length ? active+1 : 0));
       controls.append(check,next);
       area.append(stepTitle,prompt,interaction,controls,feedback,verified);
@@ -186,15 +233,15 @@
         tracked.get(id).push(element);
       }
       function saveEdit() {
-        save(state);
+        save(state,{step:step.id});
         feedback.hidden = true;
-        next.hidden = true;
         verified.replaceChildren();
         tracked.forEach(items => items.forEach(item => item.removeAttribute("aria-invalid")));
       }
       const getDraft = fallback => state.drafts[step.id] ?? (state.drafts[step.id] = fallback);
       let inspect;
       let showResult = () => {};
+      let hasInput;
 
       function fieldChoices(values) {
         const group = el("fieldset","norm-field-choices");
@@ -217,6 +264,7 @@
         prompt.textContent = pk ? "Imagine one row for each attendance entry. Select the smallest set of fields that identifies that row across all sessions." :
           "Look at the original report. Select the fields that repeat together within a single session.";
         fieldChoices(values);
+        hasInput = () => values.length > 0;
         inspect = () => model.checkSet(values, pk ? model.primaryKey : model.repeating,
           pk ? "Try Aina’s two entries. Could ParticipantID alone identify one? Could SessionID alone distinguish different participants in the same session? Select only what you need." :
             "The first four facts are recorded once for a session. Look for the facts that occur once for each entry in that session’s list.",
@@ -245,6 +293,7 @@
           grid.append(row);
         });
         interaction.append(grid);
+        hasInput = () => Object.values(draft).some(value => value.determinant || value.type);
         inspect = () => model.checkDependencies(draft);
         showResult = () => {
           const list = el("ul","norm-dependency-answer");
@@ -273,6 +322,7 @@
           return [index+1,pick,...entry];
         }));
         interaction.append(table(["Row","Session header",...columns.slice(4)],data,"Expand the repeating group"));
+        hasInput = () => draft.grain || draft.headers.some(Boolean);
         inspect = () => model.checkAtomic(draft);
         showResult = () => verified.append(
           el("p","norm-schema","1NF key: (SessionID, ParticipantID)"),
@@ -347,12 +397,13 @@
         }
         paintTables();
         interaction.append(help,group,add);
+        hasInput = () => draft.tables.some(table => table.fields.length || table.name.trim());
         inspect = () => model.checkTables(step.id,draft.tables);
         showResult = result => {
           const names = nameMap(result.checked);
           if (step.id === "3nf") {
             state.verified = result.checked;
-            save(state);
+            save(state,{verified:true});
           }
           result.checked.forEach(record => verified.append(signature(record,names)));
         };
@@ -368,7 +419,6 @@
         const path = ["TUTOR","SESSION","ATTENDANCE","PARTICIPANT"];
         const ends = [["one","Exactly one"],["zeroOne","Zero or one"],["zeroMany","Zero or many"],["oneMany","One or many"]];
         const types = [["solid","Identifying (solid)"],["dashed","Non-identifying (dashed)"]];
-        const symbol = window.ICT200_ERD.makeSymbol;
         const marks = [];
         path.forEach((name,index) => {
           const record = byName.get(name);
@@ -418,6 +468,7 @@
         });
         paintMarks();
         interaction.append(board,options);
+        hasInput = () => Object.values(draft).some(values => Object.values(values).some(Boolean));
         inspect = () => model.checkERD(draft,names);
         showResult = () => verified.append(el("p","norm-schema","Workshop complete. The links match the PKs, FKs and participation rules of the checked 3NF schema."));
       }
@@ -429,6 +480,29 @@
         "3nf":"Tutor facts now have their own table. The tutor’s ID remains in the session table as a foreign key.",
         erd:"All three relationships are correct."
       };
+      const worked = el("details","norm-source norm-worked");
+      const reveal = el("summary",null,"Show worked answer");
+      const hintKey = "normalization:stage:" + step.id;
+      reveal.addEventListener("click",() => {if (!worked.open) portal.reviewed(route(step.id),hintKey);});
+      worked.append(reveal);
+      if (step.id === "pk") worked.append(el("p","norm-schema",model.primaryKey.join(" + ")));
+      else if (step.id === "unf") worked.append(el("p","norm-schema","REPORT(SessionID, SessionTitle, TutorID, TutorName, {" + model.repeating.join(", ") + "})"));
+      else if (step.id === "dependencies") {
+        const answers = el("ul");
+        model.dependencies.forEach(dep => answers.append(el("li",null,
+          model.titles[dep.type] + " · " + model.determinants[dep.determinant].label + " → " + dep.facts.join(", "))));
+        worked.append(answers);
+      } else if (step.id === "1nf") worked.append(table(columns,model.rows,"Atomic attendance rows"));
+      else if (step.id === "erd") {
+        const answers = el("ul");
+        model.links.forEach(link => answers.append(el("li",null,link.hint)));
+        worked.append(answers);
+      } else {
+        const tables = model.schemas[step.id].map(record => ({...record,showName:record.name}));
+        const names = nameMap(tables);
+        tables.forEach(record => worked.append(signature(record,names)));
+      }
+      area.append(worked);
       check.addEventListener("click",() => {
         const result = inspect();
         tracked.forEach(items => items.forEach(item => item.removeAttribute("aria-invalid")));
@@ -437,23 +511,31 @@
         feedback.hidden=false;
         feedback.className = "feedback norm-feedback " + (result.ok ? "good" : "bad");
         if (result.ok) {
-          complete(step.id);
+          const helped = portal.isAssisted(route(step.id));
+          const independent = !helped || portal.progress(route(step.id),hintKey) === "Completed";
+          complete(step.id,{assisted:helped});
+          portal.resolve(route(step.id));
           paintNav();
-          feedback.append(el("strong",null,"Correct. "),document.createTextNode(result.success || success[step.id]));
+          feedback.append(el("strong",null,independent ? "Correct. " : "Correct with help. "),document.createTextNode(result.success || success[step.id]));
           showResult(result);
-          next.hidden=false;
         } else {
-          feedback.append(el("strong",null,"Review this step and try again."));
-          const list = el("ul");
-          result.errors.forEach(error => {
-            list.append(el("li",null,error.message || error));
-            (tracked.get(error.id) || []).forEach(item => item.setAttribute("aria-invalid","true"));
-          });
-          feedback.append(list);
-          next.hidden=true;
+          if (hasInput()) portal.miss(route(step.id),"Arts-centre normalization · " + step.label);
+          const error = result.errors[0];
+          feedback.append(el("strong",null,hasInput() ? error.message || error : "Enter an answer before checking this step."));
+          const marked = tracked.get(error.id) || [];
+          marked.forEach(item => item.setAttribute("aria-invalid","true"));
+          if (hasInput() && marked.length) {
+            const jump = button("Go to answer","button secondary norm-jump-answer");
+            jump.onclick = () => (marked[0].matches("input, select") ? marked[0] : marked[0].querySelector("input, select"))?.focus();
+            feedback.append(" ",jump);
+          }
         }
       });
     }
+    state.active = active;
+    save(state);
+    portal.syncRoute?.(route(stages[active].id),{replace:true});
+    remember();
     draw();
   }
 

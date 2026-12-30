@@ -1,6 +1,15 @@
 /* Each attempt uses its own in-memory database. Both copies start at the question's stated point. */
 (() => {
   const core=globalThis.ICT200_SQL_CORE;
+  const stringFunctions = ["CONCAT","CONCAT_WS","FORMAT","LOWER","UPPER","LCASE","UCASE","SUBSTR","SUBSTRING","REPLACE","TRIM","PRINTF","LTRIM","RTRIM"];
+  const dateFunctions = ["YEAR","DATE_FORMAT","EXTRACT","STRFTIME"];
+  const requiredFunctions = {
+    "hire-g":[stringFunctions,"a string function"],
+    "recycling-g":[stringFunctions,"a string function"],
+    "hire-h":[dateFunctions,"a date function"],
+    "recycling-h":[dateFunctions,"a date function"],
+    "farm-h":[dateFunctions,"a date-formatting function"]
+  };
   function open(SQL,ds,task,variant){
     const db=new SQL.Database();
     try{
@@ -10,6 +19,10 @@
       db.create_function("UCASE",v=>v==null?null:String(v).toUpperCase());
       db.create_function("LCASE",v=>v==null?null:String(v).toLowerCase());
       db.create_function("CONCAT",(...values)=>values.includes(null)?null:values.join(""));
+      db.create_function("CONCAT_WS",(...args)=>{
+        const [separator,...values] = args;
+        return separator===null?null:values.filter(value=>value!==null).join(separator);
+      });
       db.run(ds.schema);
       for(const t of ds.tables){
         const cmd="INSERT INTO "+t.name+" VALUES ("+t.fields.map(()=>"?").join(",")+")";
@@ -37,7 +50,10 @@
       const words=source.replace(/'(?:''|[^'])*'|"(?:[^"]|"")*"|\/\*[\s\S]*?\*\/|(?:--|#)[^\n]*/g," ").toUpperCase();
       if(/\bJOIN\b/.test(words) && !/\b(?:LEFT|RIGHT|FULL|CROSS)\s+(?:OUTER\s+)?JOIN\b/.test(words))input.techniques.add("JOIN");
       if(/\bLEFT\s+(?:OUTER\s+)?JOIN\b/.test(words))input.techniques.add("LEFT JOIN");
-      const result=core.query(db,input.sql);
+      // Translate MySQL’s EXTRACT(YEAR FROM value) to the browser engine’s YEAR().
+      const sql = input.functions.has("EXTRACT") ? input.sql.replace(/'(?:''|[^'])*'|"(?:[^"]|"")*"|`(?:[^`]|``)*`|\/\*[\s\S]*?\*\/|--[^\n]*|\bEXTRACT\s*\(\s*YEAR\s+FROM\s+/gi,
+        match => /^EXTRACT/i.test(match) ? "YEAR(" : match) : input.sql;
+      const result=core.query(db,sql);
       if(task.yearColumn!==undefined)for(const r of result.rows){const i=task.yearColumn;if(/^\d{4}$/.test(String(r[i])))r[i]=Number(r[i]);}
       return {result,input};
     }
@@ -67,8 +83,17 @@
       const ref=open(SQL,ds,task,variant);let model;
       try{model=run(ref,task,task.sql);}finally{ref.close();}
       if(!variant)expected=model.result;
-      comparison=core.compare(model.result,student.result,task,student.input.ordered);
+      const criteria = task.id === "farm-d" ? {...task,aliases:undefined} :
+        task.id === "farm-e" ? {...task,orderColumns:[2]} : task;
+      comparison=core.compare(model.result,student.result,criteria,student.input.ordered);
       if(comparison.ok && task.technique && !student.input.techniques.has(task.technique))comparison={ok:false,message:"Your rows match. The question also asks you to use "+({subquery:"a subquery",CASE:"a CASE expression"}[task.technique]||task.technique)+"."};
+      const required = requiredFunctions[task.id];
+      if (comparison.ok && required && !required[0].some(name=>student.input.functions.has(name))) {
+        comparison = {ok:false,message:"Your rows match. The question also asks you to use " + required[1] + "."};
+      }
+      if (comparison.ok && task.kind === "UPDATE" && student.affected !== model.affected) {
+        comparison = {ok:false,message:"The grid matches, but the UPDATE also affected other rows. Use WHERE to select only the requested record."};
+      }
       if(!comparison.ok){if(variant)comparison.message="Your grid matches the first data. Check the rule on a second sample. "+comparison.message;break;}
     }
     return {expected,actual,comparison,affected,elapsed:performance.now()-start};

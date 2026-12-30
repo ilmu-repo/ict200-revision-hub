@@ -1,26 +1,23 @@
-# Portal validation
+# ICT200 Version 4.1 review record
 
-## Chapter-based layout update
+## Review 1. Course content and student work
 
-- Moved the landing route from teaching weeks to chapter notes. Older week links lead to the relevant chapter. UFUTURE holds original slides, schedules and official notices.
-- Checked the chapter picker, one-question practice view, exam part filter, full question disclosure and SQL editor at 1366, 390 and 320 CSS pixels. The ERD board and SQL editor begin in the initial viewport at those sizes.
-- Kept the instructor and student pilot separate from the browser checks.
+- Compared question totals with eight reviewed papers. Each paper totals 100 marks. Checked 36 ERD activities and eight guided normalization links. February 2023 Q2(b)(i) and (ii) now share one four-mark allocation. In February 2026, Part B Q2 carries eight marks and the adapted Q2(a) activity carries four.
+- Matched the 32 earlier cases to all 39 source images. Checked the readable questions and figure descriptions. The originals remain available under Printed pages. Large source tables include the fields, key examples and references needed for the task.
+- Checked the 34 archive diagrams and their grading models, including the two adapted February 2026 diagrams. Tested both the interactive and worked views. Checked the dedicated Chen question, classroom practice and TurQ Water separately.
+- Compared all eight normalization exercises with the reviewed relations. Tested exact and alternative composite keys, omitted fields, wrong key roles and duplicate FK numbers. Tested 24 sets of 1NF to 3NF relations. Checked the nested Facility field, 23 links to the archived ERDs and the three unmarked December 2018 relationships.
+- Checked the 37 listed student materials, six SQL practice PDFs, the two SQL exercise ZIPs and the student lab ZIP. Verified the schema script comes before the data script. The reset download requires visiting Database recovery from a hub search.
+- Ran all 37 worked SQL exercises in Chromium. Compared all 30 practice-set solutions and 28 Theme Park grids across two datasets with a temporary MySQL 8.0.46 server. The comparison used the server directly. It did not test the Workbench user interface.
+- Tested all 28 lecture topic titles and common search terms, missed-question recovery, independent and assisted completion, cancellation and confirmation of resets, and returning to distinct saved answers across browser tabs.
 
-## Content review
+## Review 2. Student use and layout
 
-- Checked the 37 student resources against the lab and project packages. The reset script appears under recovery help. The organisation letter with contact details stays in the course area.
-- Rebuilt the three SQL solution PDFs and the Sheep Farm question PDF. Verified the six PDFs, the two SQL ZIPs and the 30 model statements. The public answers explain queries and their sample output.
-- Compared all eight normalization models with the reviewed schemas. Checked 34 archived ERD activities for diagrams, foreign-key references, source paths and drop targets. The archive adds the February 2026 orders and receipt models. A separate Chen practice activity covers the teaching and enrolment case.
-- Checked quiz wording for unary relationships and weak entities. The December 2018 example includes the additional example attributes.
+- Checked 32 pages and exercise states across seven viewport sizes and three appearances, for 672 combinations. The sizes were 320 × 568, 360 × 640, 390 × 844, 768 × 1024, 820 × 1180, 1024 × 768 and 1366 × 768. Used Classic, Study paper and Dark mode.
+- Fixed sideways scrolling inside Study paper worked answers, low contrast on the recovery warning and Next step button, dark diagram backgrounds and a Chen diagram that wrapped on a small screen. Checked again for page overflow and low contrast in the sampled text and controls. Wide grids and drawings scroll inside their own panels.
+- Tested keyboard and touch placement, including the first target at 320 × 568. Followed an incorrect relationship end to its target and corrected it. Checked the step picker after scrolling, switching questions, a shared link, reloading, Back and Forward. Fixed a history error that appeared after reloading an embedded step.
+- Tested SQL Run query, Check answer, mistakes, correct answers, saved drafts and the worked example. Identical expected grids can be expanded on phones. Opening the normalization report and closing it returns to the answer.
+- Upgraded a browser from the previous release with saved ERD, SQL and normalization drafts. Reopened the three drafts, a worked step and a legacy chapter link offline. Ran the SQL worker offline. The practice cache contained 90 approved resources.
 
-## Browser review
+## Limits
 
-- Tested Home, Week 1, project forms, search, the February 2026 question list, ERD practice and worked views, Chen answers and SQL execution.
-- Checked all eight normalization cases for accepted PK and 3NF answers and verified draft recovery.
-- Checked the Week 1 layout at 320, 360, 390, 768 and 1366 pixels in all three themes. Tested mobile menu navigation.
-- Opened the offline ERD activity after explicitly saving practice tools. Reviewed the revised SQL PDF layout.
-- The automated browser review stands separately from a student pilot and an accessibility audit with assistive technology.
-
-## Access decisions
-
-The index directs students to UFUTURE for complete papers and their reviewed schemes. The hub includes the previously cleared ERD extracts and identifies adapted practice based on other questions. The university course remains the official location for restricted content, announcements, submissions and grades. Older downloaded copies cannot be recalled.
+The browser checks used Chromium and simulated screen sizes and touch input. A physical phone, native keyboard, assistive technology session and student trial are separate follow-up checks. Complete papers, full answer schemes, course notices and lecturer-only material remain in the university course area.

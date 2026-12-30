@@ -205,14 +205,36 @@
             expectedRole === "pk" ? "This identifier uniquely identifies a row in this entity. Mark it as the PK." :
               expectedRole === "fk" ? "This ID references a parent entity. Mark it as an FK." :
                 "This subtype inherits its identifier. It identifies the subtype row and references its supertype, so it needs both a PK and an FK label.";
-          errors.push({position,name,label:model.label + " · " + name + " key role",hint:clue});
+          errors.push({position,name,key:true,label:model.label + " · " + name + " key role",hint:clue});
         }
       });
     }
     return {errors,marks,correctAttributes,totalAttributes,correctKeys,totalKeys};
   }
 
-  function navigationBar(question, active, steps, currentStep, focusStep) {
+  function savedStep(id) {
+    const step = Number(window.ICT200_STORE.getItem("ict200-erd-step-"+id));
+    return Number.isInteger(step) && step > 0 ? step : 1;
+  }
+
+  function focusTarget(target) {
+    if (!target) return;
+    target.focus({preventScroll:true});
+    const viewport = target.closest(".arc-figure,.erd-board");
+    if (viewport) {
+      const bounds = viewport.getBoundingClientRect();
+      const slot = target.getBoundingClientRect();
+      if (slot.left < bounds.left || slot.right > bounds.right) {
+        viewport.scrollLeft += (slot.left + slot.right - bounds.left - bounds.right) / 2;
+      }
+      if (slot.top < bounds.top || slot.bottom > bounds.bottom) {
+        viewport.scrollTop += (slot.top + slot.bottom - bounds.top - bounds.bottom) / 2;
+      }
+    }
+    target.scrollIntoView({block:"center",inline:"nearest"});
+  }
+
+  function navigationBar(question, active, steps, currentStep) {
     const walkthrough=Boolean(steps);
     const prefix=walkthrough ? "#" : "#erd/";
     const bar=document.createElement("nav");
@@ -254,21 +276,25 @@
       bar.append(trigger,panel);
       return panel;
     }
-    function item(panel,text,href,current) {
+    function item(panel,text,href,current,target) {
       const anchor=document.createElement("a");
       anchor.textContent=text;
       anchor.href=href;
       if(current) anchor.setAttribute("aria-current",current);
+      if(target) anchor.target=target;
       panel.append(anchor);
     }
     const menu=disclosure("Questions","erd-question-list");
-    item(menu,"← Question library",walkthrough?"erd-walkthrough.html":"#erd");
+    const embedded=walkthrough && document.body.classList.contains("portal-embedded");
+    item(menu,"Question library",embedded?"index.html#erd":walkthrough?"erd-walkthrough.html":"#erd",null,embedded?"_parent":null);
     for(const section of new Set(questions.map(q=>q.section))) {
       const heading=document.createElement("strong");
       heading.textContent=section;
       menu.append(heading);
       for(const q of questions.filter(entry=>entry.section===section)) {
-        item(menu,(q.section.endsWith(" examination")?q.source+" · ":"")+q.title,prefix+(q===question?active:q.parts[0]),q===question?"page":null);
+        const part=q===question?active:q.parts[0];
+        const suffix=walkthrough?"/"+(q===question?currentStep+1:savedStep(part)):"";
+        item(menu,(q.section.endsWith(" examination")?q.source+" · ":"")+q.title,prefix+part+suffix,q===question?"page":null);
       }
     }
     const title=document.createElement("span");
@@ -276,10 +302,6 @@
     title.textContent=question.title+(question.parts.length>1?" · Part ("+String.fromCharCode(97+part)+")":"");
     title.title=title.textContent;
     bar.append(title);
-    if(walkthrough) {
-      const stepList=disclosure("Steps","erd-step-list");
-      steps.forEach(([name],i)=>item(stepList,(i+1)+". "+name,"#"+active+"/"+(i+1),i===currentStep?"step":null));
-    }
     bar.addEventListener("keydown",event=>{
       const open=panels.find(entry=>!entry.panel.hidden);
       if(event.key==="Escape" && open) {
@@ -334,7 +356,12 @@
           const entry=el("li");
           const anchor=link(undefined,"#erd/"+q.parts[0]);
           anchor.append(el("small",null,q.source),el("strong",null,q.title),el("span",null,q.topics));
-          if(q.parts.every(completed)) anchor.append(el("small",null,"Completed"));
+          if(q.parts.every(completed)) {
+            const helped=q.parts.some(id=>window.ICT200_PORTAL?.progress(id)==="Completed with help");
+            anchor.append(el("small",null,helped?"Completed with help":"Completed"));
+          } else if(q.parts.some(id=>window.ICT200_PORTAL?.progress(id)==="Reviewed")) {
+            anchor.append(el("small",null,"Reviewed"));
+          }
           entry.append(anchor);
           list.append(entry);
         }
@@ -355,13 +382,14 @@
     navigation.setAttribute("aria-label","Question navigation");
     if(index>0) navigation.append(link("Previous question · "+questions[index-1].title,"#erd/"+questions[index-1].parts[0]));
     if(index+1<questions.length) navigation.append(link("Next question · "+questions[index+1].title,"#erd/"+questions[index+1].parts[0]));
-    container.append(navigationBar(question,active),el("small","erd-question-source",question.source));
+    const questionHeader=el("div","erd-question-header");
+    questionHeader.append(el("small","erd-question-source",question.source),navigationBar(question,active));
+    container.append(questionHeader);
     if (question.parts.length>1) {
-      container.append(el("h1","erd-library-title",question.title));
       const parts=el("nav","erd-part-nav");
       parts.setAttribute("aria-label","Question parts");
       question.parts.forEach((id,i)=>{
-        const anchor=link("Part ("+String.fromCharCode(97+i)+")","#erd/"+id);
+        const anchor=link("Part ("+String.fromCharCode(97+i)+") · "+exercises.find(ex=>ex.id===id).title,"#erd/"+id);
         if (id===active) anchor.setAttribute("aria-current","page");
         parts.append(anchor);
       });
@@ -390,16 +418,17 @@
       let selectedTile = "";
       let selectedSlot = "";
       let selectedAttribute = null;
-      let currentGroup = "entity";
+      let currentGroup = draft?.group || "entity";
       let dragging = null;
       let outcome = [];
       let fieldOutcome = null;
       let updateBranchLabels = () => {};
 
       workspace.replaceChildren();
-      const title = el(question.parts.length>1?"h2":"h1", "erd-title", question.parts.length===1?question.title:exercise.title);
+      const title = el("h1", "erd-title", question.title);
       const mixed = exercise.type === "mixed";
       const scenario = el("details", "erd-scenario");
+      scenario.open = matchMedia("(min-width: 960px)").matches;
       scenario.append(el("summary",null,"Read the full question"));
       exercise.scenario.forEach(paragraph => scenario.append(el("p", null, paragraph)));
       exercise.questions.forEach(paragraph=>scenario.append(el("p","erd-task",paragraph)));
@@ -407,17 +436,15 @@
       const instructions = el("p", "muted",
         "Drag a tile onto the diagram, or select the tile and then its destination. Put attributes inside their entity. Place PK or FK on an attribute. The Studio numbers each FK for you.");
       const palette = el("section", "erd-palette");
-      const paletteHeader = el("div","erd-bank-heading");
       const hintLabel = el("label","erd-hint-switch");
       const hintSwitch = el("input");
       hintSwitch.type = "checkbox";
       hintSwitch.checked = colourHints;
       hintLabel.append(hintSwitch,document.createTextNode("Colour hints"));
-      paletteHeader.append(el("h4",null,"Tiles"),hintLabel);
-      palette.append(paletteHeader);
       const groupLabel = el("label","erd-group-label","Tile group");
       const groupNav = el("select","erd-group-select");
       const availableGroups = Object.keys(groups).filter(kind => exercise.palette.some(id => tiles[id].kind === kind));
+      if (!availableGroups.includes(currentGroup)) currentGroup = availableGroups[0];
       availableGroups.forEach(kind => groupNav.add(new Option(groups[kind],kind)));
       groupLabel.append(groupNav);
       const search = el("input","erd-attribute-search");
@@ -439,40 +466,43 @@
         selectedTile = "";
         update();
       });
-      const targetActions = el("div", "erd-tool-row erd-target-actions");
       const toSlot = button("button secondary", "Go to a matching target");
       const clear = button("button ghost", "Clear selected slot");
       const selection = el("p", "erd-selection");
       selection.setAttribute("role", "status");
-      targetActions.append(toSlot, clear);
-      palette.append(groupLabel,search,paletteContent,noMatches,targetActions,selection);
+      const paletteHeader = el("div","erd-bank-heading");
+      paletteHeader.append(groupLabel,hintLabel);
+      palette.append(paletteHeader,search,paletteContent,noMatches);
       const board = el("div", "erd-board " + (mixed ? "erd-board-exam" : exercise.type === "erd" ? "erd-board-relations" : "erd-board-hierarchy"));
       board.setAttribute("role", "group");
       board.setAttribute("aria-label", "Diagram");
       const controls = el("div", "button-row");
-      const check = button("button", "Check my diagram");
+      const check = button("button", "Check diagram");
       const reset = button("button secondary", "Reset diagram");
       const feedback = el("div", "erd-feedback");
       feedback.hidden = true;
       const scoreAnnouncement = el("span","erd-sr-only");
       scoreAnnouncement.setAttribute("role","status");
       controls.classList.add("portal-erd-actions");
-      controls.append(check, reset);
+      controls.append(check,toSlot);
       const workbench = el("div","erd-workbench erd-individual");
       workbench.dataset.hints = colourHints ? "on" : "off";
       hintSwitch.addEventListener("change",()=>{
         colourHints = hintSwitch.checked;
+        if (colourHints) window.ICT200_PORTAL?.assisted(active);
         workbench.dataset.hints = colourHints ? "on" : "off";
         try { window.ICT200_STORE.setItem(hintPreference,workbench.dataset.hints); } catch {}
       });
-      const dragArea = el("div","erd-drag-area");
-      dragArea.append(palette,board);
-      workbench.append(dragArea,controls,scoreAnnouncement,feedback);
+      workbench.append(palette,controls,selection,scoreAnnouncement,feedback,board);
       const walkthrough = el("a", "button secondary", "View step-by-step worked answer");
-      walkthrough.href = "erd-walkthrough.html#"+exercise.id;
+      walkthrough.href = "#erd/"+exercise.id+"/answer/"+savedStep(exercise.id);
       const taskHelp=el("details","erd-short-help");
-      taskHelp.append(el("summary",null,"How to use the tiles"),instructions,walkthrough);
-      workspace.append(title,scenario,taskHelp,workbench);
+      taskHelp.append(el("summary",null,"Tile help and diagram tools"),instructions,walkthrough,clear,reset);
+      const source = el("div","erd-study-question");
+      source.append(scenario,taskHelp);
+      const layout = el("div","erd-study-grid");
+      layout.append(source,workbench);
+      workspace.append(title,layout);
 
       function tileLabel(tile) {
         return tile.label;
@@ -808,7 +838,7 @@
         return tileLabel(tiles[id]) + " selected. " + destinations[tiles[id].kind];
       }
       function update(message) {
-        window.ICT200_STORE.write("ict200-erd-draft-"+active,{placed,fields:Object.fromEntries(Object.entries(byEntity).map(([id,rows])=>[id,[...rows]]))});
+        window.ICT200_STORE.write("ict200-erd-draft-"+active,{placed,group:currentGroup,fields:Object.fromEntries(Object.entries(byEntity).map(([id,rows])=>[id,[...rows]]))});
         groupNav.value = currentGroup;
         search.hidden = currentGroup !== "attribute" || !searchable;
         const term = search.hidden ? "" : search.value.trim().replaceAll(" ","_").toLowerCase();
@@ -842,7 +872,7 @@
         selection.textContent = message || (selectedSlot ? "Selected slot: " + specs.get(selectedSlot).label :
           selectedAttribute ? "Selected " + selectedAttribute.id + ". Choose an entity to move it to." :
           selectedTile ? destinationPrompt(selectedTile) :
-            placementMessage());
+            "");
       }
       function clearFeedback() {
         outcome = [];
@@ -852,8 +882,8 @@
         scoreAnnouncement.textContent = "";
       }
       toSlot.addEventListener("click", () => {
-        (board.querySelector(".erd-key-target .erd-attribute-name") ||
-          board.querySelector(".erd-accepts[data-filled='false']") || board.querySelector(".erd-accepts"))?.focus();
+        focusTarget(board.querySelector(".erd-key-target .erd-attribute-name") ||
+          board.querySelector(".erd-accepts[data-filled='false']") || board.querySelector(".erd-accepts"));
       });
       clear.addEventListener("click", () => {
         const target = slotButtons.get(selectedSlot).target;
@@ -864,6 +894,7 @@
         target.focus();
       });
       reset.addEventListener("click", () => {
+        if (!window.confirm("Reset this diagram? All placed tiles and attributes in this case will be cleared.")) return;
         Object.keys(placed).forEach(id => delete placed[id]);
         Object.values(byEntity).forEach(collection=>collection.clear());
         selectedTile = "";
@@ -900,10 +931,16 @@
             const state = item.state === "revise" ? " · Retry" : item.state === "missing" ? " · Missing" : "";
             const jump = button("erd-review-jump",item.label + state);
             jump.addEventListener("click",()=>{
+              const group = item.id ? specs.get(item.id).kind : item.name && item.key ? "key" : "attribute";
+              if (currentGroup !== group) {
+                currentGroup = group;
+                selectedTile = "";
+                search.value = "";
+                update();
+              }
               const target = item.id ? slotButtons.get(item.id).target : item.name ?
                 fieldTargets.get(item.position+":"+item.name) : attributeZones.get(item.position).drop;
-              target.focus({preventScroll:true});
-              target.scrollIntoView({block:"center",inline:"nearest"});
+              focusTarget(target);
             });
             entry.append(jump,el("p",null,item.hint));
             return entry;
@@ -961,5 +998,5 @@
     return svg;
   }
 
-  window.ICT200_ERD = {exercises, questions, mount, makeSymbol, navigationBar};
+  window.ICT200_ERD = {exercises, questions, mount, makeSymbol, navigationBar, savedStep, focusTarget};
 })();

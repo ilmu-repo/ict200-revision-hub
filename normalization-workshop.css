@@ -176,3 +176,114 @@
 @container (max-width: 560px) {
   .norm-dependencies,.norm-table-builder,.norm-link-fieldset { grid-template-columns: minmax(0,1fr); }
 }
+
+.norm-exam, .norm-exam-layout > *, .norm-exam-form { min-width: 0; }
+.norm-workshop, .norm-exam { --norm-outline: #66858c; }
+html[data-look="night"] :is(.norm-workshop,.norm-exam) { --norm-outline: #789ba1; }
+.norm-exam-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: .55rem .8rem;
+  margin-bottom: .65rem;
+}
+.norm-exam-toolbar .portal-actions, .norm-exam-navigation { margin: 0; }
+.portal-title .norm-back-links { display: flex; flex-wrap: wrap; gap: .12rem .72rem; margin: 0; }
+.norm-back-links a { display: inline-flex; align-items: center; min-height: 44px; }
+.norm-exam-picker { display: grid; gap: .18rem; width: min(100%,16rem); font-weight: 650; }
+.norm-workshop .norm-exam-picker { margin: .5rem 0; }
+.norm-exam-toolbar button[aria-pressed="true"] {
+  background: var(--navy);
+  color: var(--paper);
+  border-color: var(--navy);
+}
+.norm-exam-layout { display: grid; gap: .7rem; align-items: start; }
+.norm-exam-layout > .norm-source {
+  margin: 0;
+  padding: 0 .7rem;
+  background: var(--wash);
+}
+.norm-source > summary {
+  min-height: 44px;
+  padding-block: .62rem;
+}
+.norm-source > :last-child { margin-bottom: .5rem; }
+.norm-report-body { margin-bottom: .7rem; }
+.norm-report-body > :is(p,h3) { margin: .55rem 0; }
+.norm-report-fields { overflow-wrap: anywhere; }
+.norm-exam .norm-exam-answer { margin: 0; }
+.norm-exam-answer { scroll-margin-top: 5rem; }
+.norm-exam-answer h2 { margin: 0 0 .37rem; font-size: 1.24rem; }
+.norm-exam-answer > p { margin: 0 0 .66rem; max-width: 65ch; }
+.norm-exam .norm-example { font: .9rem/1.45 Consolas,monospace; overflow-wrap: anywhere; }
+.norm-exam-form { display: grid; gap: .65rem; }
+.norm-exam-form legend { padding-inline: .25rem; }
+.norm-exam-form > button { justify-self: start; }
+.norm-exam-form .norm-control { font-weight: 650; overflow-wrap: anywhere; }
+.norm-exam .norm-select, .norm-workshop .norm-select, .norm-workshop .norm-name, .norm-answer-input {
+  min-width: 0;
+  min-height: 44px;
+  padding: .5rem .6rem;
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--norm-outline);
+  border-radius: 7px;
+  font: inherit;
+}
+.norm-answer-input { width: 100%; }
+.norm-exam .portal-card textarea.norm-answer-input {
+  width: 100%;
+  min-height: 8rem;
+  max-height: 60vh;
+  margin: 0;
+  overflow: auto;
+  resize: vertical;
+  font: 400 1rem/1.45 Consolas, "Cascadia Code", monospace;
+}
+.norm-exam [aria-invalid="true"] { border-color: var(--bad); box-shadow: 0 0 0 1px var(--bad); }
+.norm-exam-form .norm-feedback { margin: 0; }
+.norm-incomplete { color: var(--ink); background: var(--wash); }
+.norm-exam .norm-exam-navigation { margin-block: .6rem; }
+.norm-exam .button, .norm-workshop .button { min-height: 44px; }
+.norm-close-report { display: none; }
+.norm-jump-answer { margin-inline-start: .25rem; }
+.norm-extra-diagram {
+  display: grid;
+  grid-template-columns: minmax(10rem,1fr) minmax(7rem,.7fr) minmax(13rem,1.2fr);
+  align-items: center;
+  overflow: auto;
+  min-width: 0;
+  max-height: 32rem;
+  padding: .65rem;
+  border: 1px solid var(--norm-outline);
+  border-radius: 8px;
+}
+.norm-diagram-parents, .norm-diagram-connectors {
+  display: grid;
+  grid-template-rows: 10rem 6rem 7rem;
+  gap: .55rem;
+  align-items: center;
+}
+.norm-diagram-entity { padding: .5rem; border: 1px solid var(--norm-outline); background: var(--wash); border-radius: 6px; }
+.norm-extra-diagram > .norm-diagram-entity { display: grid; align-content: center; align-self: stretch; }
+.norm-diagram-entity h4 { margin: 0; font: bold .86rem/1.2 Consolas,monospace; }
+.norm-diagram-entity ul { margin: .3rem 0 0; padding-left: .2rem; list-style: none; font: .84rem/1.35 Consolas,monospace; }
+.norm-diagram-connector { text-align: center; font-size: .8rem; }
+.norm-diagram-connector svg { display: block; width: 100%; }
+.norm-diagram-connector svg :is(path,circle), .norm-symbol-circle { stroke: currentColor; stroke-width: 1.7; fill: var(--paper); }
+.norm-diagram-connector svg path { fill: none; }
+.norm-symbol-circle { paint-order: fill; }
+.norm-step-area { padding: .55rem 0; }
+.norm-workshop .norm-worked { background: var(--wash); }
+.norm-workshop .norm-erd-entity h4 { background: var(--navy2); color: var(--paper); }
+html[data-look="night"] .norm-workshop .norm-erd-entity h4 { background: #294759; color: #fff; }
+
+@media (min-width: 960px) {
+  .norm-exam-layout { grid-template-columns: minmax(18rem,.75fr) minmax(0,1.25fr); gap: 1rem; }
+}
+@media (max-width: 959px) {
+  .norm-close-report { display: inline-flex; }
+}
+@media (max-width: 440px) {
+  .norm-exam-picker { grid-template-columns: 2.5rem minmax(0,1fr); align-items: center; width: 100%; }
+}

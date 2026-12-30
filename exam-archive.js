@@ -5,7 +5,12 @@
   function paper(c,open,colour=true){ if(c.adapted)return '<details class="source-paper" '+(open?'open':' ')+'><summary>Practice scenario · '+esc(c.ref)+'</summary>'+c.prompt.map(x=>'<p>'+esc(x)+'</p>').join("")+'</details>';
     const marks=src=>colour?(globalThis.ICT200_EVIDENCE?.[src]||[]).map(([k,x,y,w,h])=>'<i aria-hidden="true" class="arc-'+k+'" style="left:'+x+'%;top:'+y+'%;width:'+w+'%;height:'+h+'%"></i>').join(''):'';
     const legend=colour?'<p class="arc-legend"><span class="arc-entity">Entity</span> <span class="arc-attr">Attribute or key</span> <span class="arc-subtype">Relationship or subtype</span> <span class="arc-rule">Participation</span>'+(c.hierarchy.length?' <span class="arc-bars">Completeness</span>':'')+'</p>':"";
-    return '<details class="source-paper archive-paper" '+(open?'open':'')+'><summary>Original exercise · '+esc(c.term)+' · '+esc(c.ref)+' · '+(c.pages.length>1?'pp. ':'p. ')+c.pages.map(p=>p[0]).join('–')+'</summary>'+legend+c.images.map((src,i)=>'<a class="source-scan" href="'+src+'" target="_blank" rel="noopener"><img loading="lazy" src="'+src+'" alt="'+esc(c.title)+' · original printed question, page '+c.pages[i][0]+'">'+marks(src)+'</a>').join("")+'</details>';
+    const equivalent=globalThis.ICT200_EXAM_TEXT?.[c.id];
+    const paragraphs=equivalent?.text.trim().split(/\n+/).map(s=>'<p>'+marked(s,c)+'</p>').join("") ?? "";
+    const figure=equivalent?.figure?'<section class="arc-readable-figure"><h3>Figure in words</h3>'+equivalent.figure.trim().split(/\n+/).map(s=>'<p>'+esc(s)+'</p>').join("")+'</section>':"";
+    return '<details class="source-paper archive-paper" '+(open?'open':'')+'><summary>Read the original exercise</summary><p class="arc-source-ref">'+esc(c.term)+' · '+esc(c.ref)+' · '+(c.pages.length>1?'pp. ':'p. ')+c.pages.map(p=>p[0]).join('–')+'</p>'+
+      paragraphs+figure+'<details class="arc-scans" '+(equivalent?'':'open')+'><summary>Printed pages</summary>'+legend+
+      c.images.map((src,i)=>'<a class="source-scan" href="'+src+'" target="_blank" rel="noopener"><img loading="lazy" src="'+src+'" alt="'+esc(c.title)+' · open printed question, page '+c.pages[i][0]+' in a new tab">'+marks(src)+'</a>').join("")+'</details></details>';
   }
   const list=items=>'<ul class="teaching-points">'+items.map(x=>'<li>'+x+'</li>').join("")+'</ul>';
   function marked(s,c){
@@ -13,10 +18,23 @@
     const words=new Map([...fields.map(f=>[f.toLowerCase(),"attr"]),...names.map(n=>[n.toLowerCase(),"entity"]),...names.map(n=>[n.toLowerCase().replaceAll("_"," "),"entity"]),...["disjoint","overlapping","exclusive","exactly one","at least one","multiple","many","optional"].map(w=>[w,"rule"]),...["total","partial","two bars","one bar"].map(w=>[w,"bars"]),["subtype","subtype"]]);
     for(const [, , , ,kids] of c.hierarchy)for(const [name,value] of Object.entries(kids)){words.set(name.toLowerCase(),"subtype");words.set(value.toLowerCase(),"subtype");}
     const patterns=[...words.keys()].sort((a,b)=>b.length-a.length).map(w=>w.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"));
+    if(!patterns.length)return esc(s);
     const rx=new RegExp("\\b("+patterns.join("|")+")\\b","gi");
     let html="",at=0;for(const m of s.matchAll(rx)){html+=esc(s.slice(at,m.index))+'<mark class="arc-'+words.get(m[0].toLowerCase())+'">'+esc(m[0])+'</mark>';at=m.index+m[0].length;}return html+esc(s.slice(at));
   }
   const counts={"1":"exactly one","0..1":"zero or one","0..*":"zero or many","1..*":"one or more"};
+  const stageAdvice={
+    "Referenced key":"Match the foreign key to the primary key it references.",
+    "Entity":"Use the identifying attributes to name this box.",
+    "Attribute":"Decide which entity owns this fact. Use each attribute once in its entity.",
+    "Key":"Underline the field with PK if it identifies the record. Use a distinct FK number for each reference.",
+    "Relationship":"Read the verb from the first entity to the second.",
+    "Cardinality":"Hold one record fixed and count records at the opposite end. Decide the minimum and maximum separately.",
+    "Line style":"Use a solid line when the parent key helps identify the child.",
+    "Subtype rule":"Can one record belong to both subtypes?",
+    "Completeness":"Can this supertype have a record in neither subtype?",
+    "Subtype value":"Match the discriminator value to this branch."
+  };
   let fixedLayout=true;
   try{fixedLayout=window.ICT200_STORE.getItem("ict200.erd.fixedLayout")!=="off";}catch{}
   const svgCache=new Map();
@@ -85,30 +103,36 @@
     references(c).forEach((ref,i)=>slots["ref"+i]=ref);
     const kinds=[...new Set(Object.values(slots).map(s=>s.kind))];
     const state=attempts.get(c.id)||window.ICT200_STORE.read("ict200-erd-archive-"+c.id,{placed:{},kind:kinds[0]});attempts.set(c.id,state);
+    if(!kinds.includes(state.kind))state.kind=kinds[0];
     let selected="",hints=true;try{hints=window.ICT200_STORE.getItem("ict200.erd.colourHints")==="on";}catch{}
     state.responses ||= {};
     const checks=c.checks || [];
-    const ruleForm=checks.length?'<details class="arc-rules" '+(c.reading?'open':' ')+'><summary>'+(c.reading?'Answer the exam question':'Check the business rules')+'</summary>'+checks.map(([question,...choices],i)=>
+    const ruleForm=checks.length?'<details class="arc-rules"><summary>'+(c.reading?'Answer the exam question':'Check the business rules')+'</summary>'+checks.map(([question,...choices],i)=>
       '<fieldset><legend>'+esc(question)+'</legend>'+choices.slice().sort((a,b)=>a.localeCompare(b)).map(choice=>
         '<label><input type="radio" name="rule-'+i+'" data-rule="'+i+'" value="'+esc(choice)+'" '+(state.responses[i]===choice?'checked':'')+'> '+esc(choice)+'</label>').join("")+'<small aria-live="polite"></small></fieldset>').join("")+
       '<button type="button" class="button secondary arc-check-rules">Check answers</button><p role="status" class="arc-rule-status"></p></details>':'';
     const decisions=Object.values(c.rules || {});
     const assumptions=decisions.length?'<details class="arc-guidance"><summary>Worked-model assumptions and guidance</summary>'+list(decisions.map(s=>marked(s,c)))+'</details>':'';
     const hintSwitch='<label class="erd-hint-switch"><input type="checkbox" class="arc-toggle"> Colour hints</label>';
-    root.innerHTML=(c.reading?hintSwitch:'')+'<h1 class="erd-title">'+esc(c.title)+'</h1>'+paper(c,false,false)+ruleForm+assumptions+
+    const advice='<p>Drag a tile to an outlined space, or select a tile and then its target. Check each group as you build the diagram.</p>'+
+      '<button type="button" class="button secondary arc-clear">Clear stage</button>';
+    root.innerHTML='<h1 class="erd-title">'+esc(c.title)+'</h1><div class="erd-study-grid"><div class="erd-study-question">'+paper(c,matchMedia("(min-width: 960px)").matches)+
+      '<details class="erd-short-help"><summary>Tile help and stage tools</summary>'+advice+assumptions+'</details></div><div class="arc-practice">'+ruleForm+
       (c.reading?'<details class="arc-extension"><summary>Optional diagram practice</summary>':'')+
-      '<details class="erd-short-help"><summary>How to use the tiles</summary><p>Drag a tile to an outlined space, or select a tile and then its target. Check each group as you build the diagram.</p></details>'+
-      '<div class="erd-workbench erd-individual arc-workbench"><div class="erd-drag-area">'+
-      '<section class="erd-palette"><div class="erd-bank-heading"><h4>Tiles</h4>'+(c.reading?'':hintSwitch)+'</div>'+
-      '<label class="erd-group-label">Tile group <select class="arc-stage erd-group-select"></select></label>'+
+      '<div class="erd-workbench erd-individual arc-workbench">'+
+      '<section class="erd-palette"><div class="erd-bank-heading"><label class="erd-group-label">Tile group <select class="arc-stage erd-group-select"></select></label>'+hintSwitch+'</div>'+
       '<input type="search" class="erd-attribute-search" aria-label="Find an attribute" placeholder="Find an attribute" hidden>'+
-      '<div class="arc-bank erd-tiles" aria-label="Answer tiles"></div><p class="erd-no-matches" hidden>No matching attributes.</p>'+
-      '<button type="button" class="button secondary arc-jump">Go to a matching target</button></section>'+
-      '<div class="erd-board arc-board"></div></div><div class="button-row portal-erd-actions"><button type="button" class="button arc-check">Check stage</button> '+
-      '<button type="button" class="button secondary arc-check-all">Check my diagram</button> '+
-      '<button type="button" class="button secondary arc-clear">Clear stage</button></div><p role="status" class="arc-status"></p></div>'+
-      (c.reading?'</details>':'')+'<a class="button secondary" href="erd-walkthrough.html#'+c.id+'">View step-by-step worked answer</a>';
+      '<div class="arc-bank erd-tiles" aria-label="Answer tiles"></div><p class="erd-no-matches" hidden>No matching attributes.</p></section>'+
+      '<div class="button-row portal-erd-actions"><button type="button" class="button arc-check">Check stage</button>'+
+      '<button type="button" class="button secondary arc-check-all">Check diagram</button>'+
+      '<button type="button" class="button secondary arc-jump" disabled>Go to slot</button></div>'+
+      '<p role="status" class="arc-status"></p><div class="erd-feedback feedback bad arc-feedback" hidden></div>'+
+      '<div class="erd-board arc-board"></div></div>'+
+      (c.reading?'</details>':'')+'</div></div>';
     const find=s=>root.querySelector(s),status=find(".arc-status"),menu=find(".arc-stage"),bank=find(".arc-bank"),board=find(".arc-board");
+    const feedback=find(".arc-feedback"),jump=find(".arc-jump");
+    const checked = new Set();
+    const missed=()=>window.ICT200_PORTAL?.miss("erd/"+c.id,c.title);
     const ruleScore=()=>checks.filter((q,i)=>state.responses[i]===q[1]).length;
     function finish(){
       if(ruleScore()!==checks.length)return false;
@@ -126,7 +150,9 @@
       root.querySelectorAll(".arc-rules fieldset").forEach((box,i)=>{
         box.querySelector("small").textContent=state.responses[i]===checks[i][1]?"Correct.":state.responses[i]?"Review the wording and try again.":"Choose an answer.";
       });
-      find(".arc-rule-status").textContent=ruleScore()+" of "+checks.length+" correct. "+(finish()?"Exercise complete.":ruleScore()===checks.length?"Continue with the diagram.":"");
+      const done=finish(),unanswered=ruleScore()!==checks.length;
+      if(unanswered)missed();
+      find(".arc-rule-status").textContent=ruleScore()+" of "+checks.length+" correct. "+(done?"Exercise complete.":unanswered?"":"Continue with the diagram.");
     };
     const workbench=find(".arc-workbench"), search=find(".erd-attribute-search");
     function filterBank(){
@@ -135,9 +161,9 @@
       find(".erd-no-matches").hidden=Array.from(bank.children).some(tile=>!tile.hidden);
     }
     search.oninput=filterBank;
-    find(".arc-jump").onclick=()=>{
+    jump.onclick=()=>{
       const target=board.querySelector('.arc-figure .arc-target:not([data-filled="true"])') || board.querySelector(".arc-figure .arc-target");
-      if(target)target.focus();
+      ICT200_ERD.focusTarget(target);
     };
     kinds.forEach(k=>menu.add(new Option(k,k)));menu.value=state.kind;find(".arc-toggle").checked=hints;
     // Each key cell is followed by its attribute in the diagram. Mark the field the student placed there.
@@ -167,9 +193,79 @@
       const group=Object.entries(slots).filter(([,other])=>other.kind==="Attribute" && other.owner===spec.owner);
       return group.some(([,other])=>other.value===value) && group.filter(([key])=>state.placed[key]===value).length===1;
     }
-    function paint(){
+    const ordinal=(id,kind,owner)=>Object.keys(slots).filter(key=>slots[key].kind===kind && slots[key].owner===owner).indexOf(id)+1;
+    const relationshipName=({parent,child,verb})=>parent+" "+verb+" "+child;
+    function slotLabel(id){
+      const spec=slots[id];
+      const end=id.match(/^end(\d+)_(\d+)$/);
+      if(end){
+        const {parent,child,verb}=c.links[Number(end[1])];
+        const [one,other]=end[2]==="0"?[child,parent]:[parent,child];
+        return parent+" "+verb+" "+child+" · For one "+one+", how many "+other+" records?";
+      }
+      if(spec.field)return spec.field+" references";
+      if(spec.kind==="Key" && fieldsByKey.has(id)){
+        const field=fieldsByKey.get(id);
+        return spec.owner+"."+ (state.placed[field] || slots[field].value) + " key";
+      }
+      if(spec.owner)return spec.owner+" · "+spec.kind.toLowerCase()+" "+ordinal(id,spec.kind,spec.owner);
+      if(spec.kind==="Line style")return relationshipName(c.links[Number(id.slice(8))])+" · line style";
+      if(spec.kind==="Relationship" && c.links.length){
+        const {parent,child}=c.links[predicates.indexOf(id)];
+        return "Relationship from "+parent+" to "+child;
+      }
+      if(spec.kind==="Cardinality" && c.chen.length){
+        const index=ordinal(id,spec.kind)-1, [left,verb,right]=c.chen[Math.floor(index/2)];
+        return left+" "+verb+" "+right+" · "+(index%2===0?left:right)+" end";
+      }
+      return spec.kind+" target "+ordinal(id,spec.kind);
+    }
+    function targetSelector(id){
+      return '[data-end-proxy="'+id+'"],[data-slot="'+id+'"]';
+    }
+    function showFeedback(ids,score){
+      feedback.replaceChildren();
+      feedback.hidden=!ids.length;
+      status.textContent=score;
+      if(!ids.length)return;
+      const [id]=ids;
+      const target=document.createElement("button");
+      target.className="erd-review-jump";
+      target.type="button";
+      target.textContent="Go to "+slotLabel(id);
+      target.onclick=()=>ICT200_ERD.focusTarget(board.querySelector(".arc-figure")?.querySelector(targetSelector(id)));
+      const tip=document.createElement("p");
+      const endTips={
+        "jul2024-3nf:end1_1":"A bed can be empty. When occupied, it has a single current patient.",
+        "feb2025-contracts:end1_1":"The report records staff assignments for each contract. Decide how many assignments a recorded contract needs at minimum.",
+        "jul2025-3nf:end1_1":"Each recorded T-shirt order lists at least one item. The relationship end counts those order lines."
+      };
+      tip.textContent=(state.placed[id] && state.placed[id]!=="—"?"Review your tile. ":"This target is empty. ")+
+        (endTips[c.id+":"+id] || stageAdvice[slots[id].kind]);
+      feedback.append(tip,target);
+    }
+    function markTarget(node,id){
+      const result=checked.has(id)?correct(id)?"correct":"revise":"";
+      const value=state.placed[id];
+      const label=slots[id].kind==="Cardinality"&&!c.chen.length?counts[value]:value;
+      node.classList.toggle("needs-work",result==="revise");
+      node.classList.toggle("is-right",result==="correct");
+      node.setAttribute("aria-label",slotLabel(id)+" · "+(label || "empty")+(result?" · "+result:""));
+    }
+    function selectTile(value){
+      selected=value;
+      status.toggleAttribute("data-selecting",Boolean(value));
+      for(const tile of bank.children)tile.setAttribute("aria-pressed",String(tile.dataset.tile===value));
+      jump.disabled=!value;
+    }
+    function paint({start=false}={}){
       window.ICT200_STORE.write("ict200-erd-archive-"+c.id,state);
-      const k=state.kind,entries=Object.entries(slots).filter(([,s])=>s.kind===k);bank.replaceChildren();root.classList.toggle("arc-no-hints",!hints);bank.dataset.kind=k;
+      const k=state.kind,entries=Object.entries(slots).filter(([,s])=>s.kind===k);
+      const bankLeft=bank.scrollLeft,bankTop=bank.scrollTop;
+      const oldWrap=board.querySelector(".arc-figure");
+      const scrollLeft=oldWrap?.scrollLeft || 0,scrollTop=oldWrap?.scrollTop || 0;
+      const endsOpen=board.querySelector(".arc-ends-panel")?.open;
+      bank.replaceChildren();root.classList.toggle("arc-no-hints",!hints);bank.dataset.kind=k;
       workbench.dataset.hints=hints?"on":"off";
       search.hidden=k!=="Attribute" || entries.length<=10;
       const choices=entries.flatMap(([,s])=>k==="Key"?s.value.split(", "):[s.value]);
@@ -177,13 +273,21 @@
       const values=[...new Set([...choices,...(alternatives[k]||[])])].sort();
       for(const v of values){const b=document.createElement("button");b.type="button";b.textContent=v;b.draggable=true;
         b.className="erd-tile";
+        b.dataset.tile=v;
         b.dataset.ink=k==="Key"?(v.includes("FK")?"FK":"PK"):({"Entity":c.hierarchy.some(h=>v in h[4])?"subtype":"entity","Attribute":"attribute","Cardinality":"end","Line style":"line","Relationship":"line","Completeness":"bars","Subtype rule":"category","Subtype value":"attribute"})[k];
         if(k==="Cardinality" && !c.chen.length){const mark={"1":"one","0..1":"zeroOne","0..*":"zeroMany","1..*":"oneMany"}[v];if(mark)b.prepend(ICT200_ERD.makeSymbol(mark));}
         if(k==="Line style")b.prepend(ICT200_ERD.makeSymbol(v==="Identifying"?"solid":"dashed"));
-        b.title=counts[v]||v;b.setAttribute("aria-pressed",String(v===selected));b.onclick=()=>{selected=v;paint();status.textContent="Selected "+v+". Choose a target.";};b.ondragstart=e=>{selected=v;e.dataTransfer.setData("text/plain",v);};bank.append(b);}
+        b.title=counts[v]||v;
+        if(k==="Cardinality" && !c.chen.length)b.setAttribute("aria-label",v+" · "+counts[v]);
+        b.onclick=()=>{
+          selectTile(selected===v?"":v);
+          status.textContent=selected?"Selected "+(k==="Cardinality"&&!c.chen.length?counts[v]:v)+". Choose a target.":"";
+        };
+        b.ondragstart=e=>{selectTile(v);e.dataTransfer.setData("text/plain",v);};
+        bank.append(b);}
       filterBank();
-      const scrollLeft=board.querySelector(".arc-figure")?.scrollLeft || 0;
-      const scrollTop=board.querySelector(".arc-figure")?.scrollTop || 0;
+      selectTile(selected);
+      if(!start){bank.scrollLeft=bankLeft;bank.scrollTop=bankTop;}
       board.innerHTML='<div class="arc-figure" tabindex="0" aria-label="Scrollable practice diagram"></div>';
       const wrap=board.firstElementChild;wrap.innerHTML=c.svg;
       wrap.querySelectorAll('g.node>title').forEach(t=>t.remove());
@@ -197,8 +301,8 @@
         }
         txt.textContent=k==="Line style" && value?(value==="Identifying"?"Solid":"Dashed"):value||"?";
         node.classList.add("arc-target");node.setAttribute("role","button");node.setAttribute("tabindex","0");
-        node.setAttribute("aria-label",k+" target "+(entries.findIndex(([key])=>key===id)+1)+(value?" · "+value:""));
         node.dataset.slot=id;node.dataset.filled=String(Boolean(value));
+        markTarget(node,id);
         const put=()=>{
           if(!selected){status.textContent="Choose an answer tile first.";return;}
           if(k==="Key" && selected!=="—"){
@@ -207,21 +311,29 @@
             const fk=selected.startsWith("FK")?selected:parts.find(v=>v.startsWith("FK"));
             state.placed[id]=[pk?"PK":"",fk].filter(Boolean).join(", ");
           } else state.placed[id]=selected;
+          const preferred=node.closest(".arc-ends-panel")?".arc-ends-panel [data-slot]":".arc-figure .arc-target";
+          checked.delete(id);
+          feedback.hidden=true;
           selected="";paint();
-          const placedNode=board.querySelector('[data-end-proxy="'+id+'"],[data-slot="'+id+'"]');
+          const placedNode=[...board.querySelectorAll(preferred)].find(n=>(n.dataset.slot||n.dataset.endProxy)===id);
           placedNode?.focus({preventScroll:true});
           status.textContent="Placed. Use Check stage to check your choices.";
         };
-        node.onclick=e=>{e.preventDefault();put();};node.onkeydown=e=>{if(["Enter"," "].includes(e.key)){e.preventDefault();put();}};node.ondragover=e=>e.preventDefault();node.ondrop=e=>{e.preventDefault();selected=e.dataTransfer.getData("text/plain");if(values.includes(selected))put();};
+        node.onclick=e=>{e.preventDefault();put();};
+        if(node.localName!=="button")node.onkeydown=e=>{if(["Enter"," "].includes(e.key)){e.preventDefault();put();}};
+        node.ondragover=e=>e.preventDefault();
+        node.ondrop=e=>{e.preventDefault();const value=e.dataTransfer.getData("text/plain");if(values.includes(value)){selected=value;put();}};
       }
       if(k==="Referenced key"){
         wrap.replaceChildren();
         wrap.setAttribute("aria-label","Foreign key references");
         for(const [id,spec] of entries){
           const row=document.createElement("p"),button=document.createElement("button");
+          button.type="button";
           row.append(spec.field+" references ",button);
           wrap.append(row);target(button,id,button);
         }
+        if(!start)wrap.scrollTop=scrollTop;
         return;
       }
       wrap.querySelectorAll("title").forEach(n=>n.remove());
@@ -256,8 +368,10 @@
         const strength=state.placed["strength"+id];
         if(path)path.setAttribute("stroke-dasharray",strength==="Non-identifying"?"5,3":strength?"none":"2,3");
       }
-      if(k==="Attribute"&&Object.values(slots).some(s=>s.owner))board.insertAdjacentHTML("afterbegin","<p>List an entity’s attributes in any order. Place the correct key label beside each one. You may renumber its foreign keys. Match each foreign key to its parent in Referenced key.</p>");
-      if(k==="Key")board.insertAdjacentHTML("afterbegin","<p>Drop PK and FK labels beside an attribute. A shared key can take both. Leave ordinary attributes blank. Use the dash tile to clear a key.</p>");
+      const guidance=k==="Attribute"&&Object.values(slots).some(s=>s.owner)?
+        "List an entity’s attributes in any order. Match each foreign key to its parent in Referenced key.":k==="Key"?
+        "Apply PK and FK separately if the field has both roles. Leave ordinary attributes blank. Use the dash tile to clear a key.":"";
+      if(guidance)board.insertAdjacentHTML("beforeend","<p class=\"arc-context\">"+guidance+"</p>");
       if(c.links.length){
         for(const edge of wrap.querySelectorAll("g.edge[data-relation]")){
           const index=edge.dataset.relation;
@@ -276,33 +390,63 @@
         }
       }
       if(k==="Cardinality" && c.links.length){
-        const extra=document.createElement("details");extra.className="arc-ends-panel";const summary=document.createElement("summary");summary.textContent="Read each relationship in words";extra.append(summary);
+        const extra=document.createElement("details");extra.className="arc-ends-panel";extra.open=endsOpen;const summary=document.createElement("summary");summary.textContent="Place relationship ends using text";extra.append(summary);
         const section=document.createElement("div");section.className="arc-ends";extra.append(section);board.append(extra);
-        c.links.forEach((l,i)=>{for(const [e,label] of [[0,"For one "+l.child+", how many "+l.parent+" records?"],[1,"For one "+l.parent+", how many "+l.child+" records?"]]){const line=document.createElement("p");line.append(label+" ");const b=document.createElement("button");line.append(b);section.append(line);target(b,"end"+i+"_"+e,b);}});
+        c.links.forEach((l,i)=>{for(const e of [0,1]){const id="end"+i+"_"+e,line=document.createElement("p");line.append(slotLabel(id)+" ");const b=document.createElement("button");b.type="button";line.append(b);section.append(line);target(b,id,b);}});
       }
-      wrap.scrollLeft=scrollLeft;
-      wrap.scrollTop=scrollTop;
+      if(start){
+        const first=wrap.querySelector('.arc-target:not([data-filled="true"])') || wrap.querySelector(".arc-target");
+        if(first){
+          const a=first.getBoundingClientRect(), b=wrap.getBoundingClientRect();
+          wrap.scrollLeft=Math.max(0,a.left-b.left-24);
+          wrap.scrollTop=Math.max(0,a.top-b.top-24);
+        }
+      } else {
+        wrap.scrollLeft=scrollLeft;
+        wrap.scrollTop=scrollTop;
+      }
     }
-    menu.onchange=()=>{state.kind=menu.value;selected="";search.value="";status.textContent="";paint();};
-    find(".arc-toggle").onchange=e=>{hints=e.target.checked;try{window.ICT200_STORE.setItem("ict200.erd.colourHints",hints?"on":"off");}catch{}paint();};
-    find(".arc-clear").onclick=()=>{for(const [id,s] of Object.entries(slots))if(s.kind===state.kind)delete state.placed[id];selected="";paint();status.textContent="Stage cleared.";};
-    find(".arc-check-all").onclick=()=>{
-      const ids=Object.keys(slots), missing=ids.filter(id=>!correct(id));
-      if(!missing.length){if(ruleScore()<checks.length)find(".arc-rules").open=true;status.textContent=finish()?"All stages complete. Your diagram matches the worked model.":"Diagram complete. Check the business rules above.";return;}
-      menu.value=slots[missing[0]].kind;menu.onchange();
-      find(".arc-check").click();
-      const feedback=status.textContent;
-      status.textContent=(ids.length-missing.length)+" of "+ids.length+" diagram targets correct. Review "+menu.value+". "+feedback;
-      board.querySelector(".arc-figure .needs-work")?.focus({preventScroll:true});
+    menu.onchange=()=>{state.kind=menu.value;selected="";search.value="";status.textContent="";feedback.hidden=true;paint({start:true});};
+    find(".arc-toggle").onchange=e=>{
+      hints=e.target.checked;
+      if(hints)window.ICT200_PORTAL?.assisted(c.id);
+      window.ICT200_STORE.setItem("ict200.erd.colourHints",hints?"on":"off");
+      paint();
     };
-    find(".arc-check").onclick=()=>{let right=0,total=0;for(const n of board.querySelectorAll("[data-slot]")){const id=n.dataset.slot,ok=correct(id);total++;right+=Number(ok);n.classList.toggle("needs-work",!ok);n.classList.toggle("is-right",ok);n.setAttribute("aria-label",slots[id].kind+" · "+(state.placed[id]||"empty")+" · "+(ok?"correct":"revise"));}
-      for(const proxy of board.querySelectorAll("[data-end-proxy]")){
-        const ok=correct(proxy.dataset.endProxy);proxy.classList.toggle("needs-work",!ok);proxy.classList.toggle("is-right",ok);
+    find(".arc-guidance")?.addEventListener("toggle",event=>{
+      if(event.target.open)window.ICT200_PORTAL?.assisted(c.id);
+    });
+    find(".arc-clear").onclick=()=>{
+      if(!window.confirm("Clear "+state.kind.toLowerCase()+" tiles in this case? Other tile groups and business-rule answers are kept."))return;
+      for(const [id,s] of Object.entries(slots))if(s.kind===state.kind){delete state.placed[id];checked.delete(id);}
+      selected="";feedback.hidden=true;paint({start:true});status.textContent="Stage cleared.";
+    };
+    function checkDiagram(all){
+      const ids=Object.keys(slots).filter(id=>all || slots[id].kind===state.kind);
+      const misses=ids.filter(id=>!correct(id));
+      const sorted=[...misses.filter(id=>state.placed[id]&&state.placed[id]!=="—"),...misses.filter(id=>!state.placed[id]||state.placed[id]==="—")];
+      const first=sorted[0];
+      if(all && first && state.kind!==slots[first].kind){
+        menu.value=slots[first].kind;
+        menu.onchange();
       }
-      const advice={"Referenced key":"Trace each foreign key to the primary key of the table it references.","Entity":"Use the identifying attributes to name each box.","Attribute":"Check which entity owns the fact and which fields identify its records.","Key":"Trace the attribute to its parent. A shared key can carry both PK and FK.","Relationship":"Read the verb from the first entity to the second.","Cardinality":"Hold one record fixed and count records at the opposite end.","Line style":"Use a solid line when the parent key helps identify the child.","Subtype rule":"Can one record belong to both subtypes?","Completeness":"Can the supertype have a record in neither subtype?","Subtype value":"Match each discriminator value to its branch."};
-      status.textContent=right+" of "+total+" correct. "+(right===total?"Choose another tile group.":advice[state.kind]);
-      if(Object.keys(slots).every(correct)){status.textContent=finish()?"All stages complete. Your diagram matches the worked model.":"Diagram complete. Check the business rules above.";}};
-    paint();
+      ids.forEach(id=>checked.add(id));
+      for(const node of board.querySelectorAll("[data-slot],[data-end-proxy]"))markTarget(node,node.dataset.slot||node.dataset.endProxy);
+      if(misses.length){
+        if(!c.reading)missed();
+        showFeedback(sorted,(ids.length-misses.length)+" of "+ids.length+" "+(all?"diagram targets":"in this stage")+" correct.");
+      }else if(Object.keys(slots).every(correct)){
+        const done=finish();
+        if(!done)find(".arc-rules").open=true;
+        showFeedback([],done?"Diagram complete. Your answer matches the model.":"Diagram complete. Check the business-rule answers.");
+      }else{
+        showFeedback([],ids.length+" of "+ids.length+" correct. Choose another tile group.");
+      }
+    }
+    find(".arc-check").onclick=()=>checkDiagram(false);
+    find(".arc-check-all").onclick=()=>checkDiagram(true);
+    find(".arc-extension")?.addEventListener("toggle",event=>{if(event.target.open)paint({start:true});});
+    paint({start:true});
   }
   globalThis.ICT200_ARCHIVE={paper,step,studio,titles,references,bindStepView};
 })();

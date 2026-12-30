@@ -7,6 +7,7 @@
   let failed = false;
   const supportedKey = key => /^ict200[-.]/.test(key);
   function warn() {
+    if (failed) return;
     failed = true;
     window.dispatchEvent(new Event("ict200-save-unavailable"));
   }
@@ -34,6 +35,11 @@
       try { return JSON.parse(store.getItem(key)) ?? fallback; } catch { return fallback; }
     },
     write(key, value) { store.setItem(key, JSON.stringify(value)); },
+    update(key, fallback, change) {
+      const record = store.read(key, fallback);
+      change(record);
+      store.write(key, record);
+    },
     switchMode(active) {
       try { sessionStorage.setItem(sessionKey, active ? "on" : "off"); } catch { warn(); return; }
       location.reload();

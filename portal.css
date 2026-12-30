@@ -67,7 +67,11 @@ body {background:var(--portal-bg);color:var(--portal-ink);}
 .portal-actions .button,.portal-card .button,.portal-erd-tabs .button {min-height:44px;box-sizing:border-box;}
 .portal-card [aria-pressed=true],.portal-actions [aria-pressed=true] {outline:2px solid var(--portal-accent);outline-offset:2px;}
 .portal-warning {background:#fff0db;color:#642f0d;border-radius:.45rem;padding:.65rem 1rem;}
-.portal-warning a {color:#723300!important;}
+.portal-warning .portal-muted {color:inherit;}
+.portal-warning a.button.secondary {color:#723300;border-color:#995125;background:#fffaf4;}
+html[data-look=night] .portal-warning {color:#ffebcd;background:#402b1c;border-color:#d7a573;}
+html[data-look=night] .portal-warning a.button.secondary {color:#ffe7bf;background:#281f18;border-color:#e5b77f;}
+.portal-warning a.button.secondary:hover {text-decoration:underline;}
 .portal-exam-row {display:flex;gap:.5rem 1rem;flex-wrap:wrap;align-items:center;}
 .portal-exam-row strong {min-width:3.2rem;}
 .portal-exam-row>a {margin-inline-start:.35rem;}

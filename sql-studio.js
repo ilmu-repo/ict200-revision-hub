@@ -32,9 +32,9 @@
     try { window.ICT200_STORE.removeItem(STORAGE); } catch (_) { /* Storage is unavailable. */ }
   }
 
-  function schemas(dataset,name,exercise) {
+  function schemas(dataset,exercise) {
     const details = element("details","sql-schemas");
-    details.append(element("summary",null,dataset.schema?"View tables and sample rows":"Schemas · "+name));
+    details.append(element("summary",null,"Tables and sample rows"));
     const list = element("div","sql-schema-list");
     dataset.tables.forEach(table=>{
       if(exercise?.kind==="CREATE" && table.name===exercise.table)return;
@@ -128,17 +128,29 @@
     }
     return task.hint;
   }
-  function mount(parent, {completed, complete, setId}) {
+  function mount(parent, {completed, complete, setId, exerciseId}) {
+    const portal = window.ICT200_PORTAL;
     const state = load();
-    const set=setId || Object.keys(sets).find(k=>sets[k].exercises.some(t=>t.id===state.active)) || "themepark";
+    const knownSet = setId === "themepark" || Object.hasOwn(sets,setId);
+    const set=knownSet ? setId : Object.keys(sets).find(k=>sets[k].exercises.some(t=>t.id===state.active)) || "themepark";
     const dataset=sets[set] || window.ICT200_THEMEPARK_SQL;
     const guided=Boolean(sets[set]);
     const tasks=guided?dataset.exercises:themepark;
-    let current=tasks.find(task=>task.id===state.active) || tasks.find(task=>task.id===state.last?.[set]) || tasks[0];
+    let current=tasks.find(task=>task.id===exerciseId) || tasks.find(task=>task.id===state.active) ||
+      tasks.find(task=>task.id===state.last?.[set]) || tasks[0];
+    const route = (id = current.id) => "sql/" + set + "/" + id;
+    const progressKey = (id = current.id) => "sql:practice:" + id;
+    function editDraft(value) {
+      const latest = load();
+      if (value) latest.drafts[current.id] = value;
+      else delete latest.drafts[current.id];
+      save(latest);
+    }
     let worker = null, request = 0, timer = null, running = false;
     const section = element("section","card card-pad sql-studio");
     const heading = element("h2",null,guided?dataset.name:"THEMEPARKDB SQL Studio");
-    const menu=element("label","sql-set-choice","Practice set");
+    const menu=element("label","sql-set-choice");
+    menu.append(element("span",null,"Practice set"));
     const setPicker=element("select","portal-picker");
     setPicker.setAttribute("aria-label","SQL practice set");
     for(const [id,label] of [["themepark","THEMEPARKDB skills"],...Object.entries(sets).map(([k,v])=>[k,v.name])])setPicker.add(new Option(label,id));
@@ -147,8 +159,8 @@
     menu.append(setPicker);
     const status = element("p","sql-studio-progress");
     const options = element("select","sql-exercise-select");
-    const selectLabel = element("label","sql-select-label","Practice exercise");
-    selectLabel.append(options);
+    const selectLabel = element("label","sql-select-label");
+    selectLabel.append(element("span",null,"Practice exercise"),options);
     const task = element("div","sql-task");
     const title = element("h3");
     const prompt = element("p");
@@ -171,9 +183,10 @@
     const run = button("Run query","button secondary");
     const check = button("Check answer");
     const reset = button("Reset query","button ghost");
-    const controls = element("div","button-row");
-    controls.append(run,check,reset);
-    const actionLabel = element("h3",null,"Action Output");
+    const controls = element("div","button-row sql-query-actions");
+    controls.append(run,check);
+    const actionLabel = element("h3","sql-output-label","Action Output");
+    actionLabel.id = "sql-output-label";
     const action = element("p","sql-action");
     action.setAttribute("role","status");
     const feedback = element("div","feedback sql-feedback");
@@ -193,23 +206,32 @@
     let tableReference;
     const questionArea=element("div","sql-pane-question");
     const situation=guided?dataset.scenario+" Each run starts with fresh sample rows. Compare written explanations with the worked PDF.":
-      "Practise with a browser copy of the Week 1 lab data. Use MySQL Workbench for lab setup and data changes.";
-    const reference=disclosure("Scenario and database reference",element("p","muted",situation),references);
+      "Practise with a browser copy of THEMEPARKDB. Use MySQL Workbench for lab setup and data changes.";
+    const reference=disclosure("Database reference",element("p","muted",situation),references);
     questionArea.append(task,reference);
     const support=element("div","sql-guidance");
     const editorPane=element("div","sql-pane-editor");
-    editorPane.append(editorLabel,controls,actionLabel,action,feedback);
+    editorPane.append(editorLabel,controls);
     const work=element("div","portal-sql-work");
     work.append(questionArea,editorPane);
     const selectors=element("div","portal-sql-selectors");
     selectors.append(menu,selectLabel);
-    section.append(heading,selectors,status,work,results,support);
+    const output = element("section","sql-output");
+    output.setAttribute("aria-labelledby",actionLabel.id);
+    output.append(actionLabel,action,feedback,results);
+    const draftActions = element("div","sql-draft-actions");
+    draftActions.append(reset);
+    section.append(heading,selectors,work,output,support,draftActions,status);
     if(guided){
       const downloads=element("div","sql-downloads");
       for(const [file,label] of [["questions","Download questions (PDF)"],["answers","Download worked answers (PDF)"]]){
         const a=element("a",null,label);a.href="sql-papers/"+set+"-"+file+".pdf";a.download="";downloads.append(a);
       }
-      section.append(disclosure("Download the practice PDFs",downloads));
+      references.append(disclosure("Practice PDFs",downloads));
+    } else {
+      const setup = element("a","button secondary","Open lab setup and data");
+      setup.href = "#labs";
+      references.append(setup);
     }
     parent.append(section);
 
@@ -239,61 +261,102 @@
       if (running) stop();
       current=exercise;
       tableReference?.remove();
-      tableReference=schemas(dataset,guided?dataset.name:"THEMEPARKDB",exercise);
-      references.append(tableReference);
+      tableReference=schemas(dataset,exercise);
+      references.prepend(tableReference);
       title.textContent=guided?"("+exercise.part+") "+exercise.title+" · "+exercise.marks+" marks":exercise.title;
       prompt.textContent=exercise.prompt;
       conditions.replaceChildren();
       if(exercise.reference)conditions.append(disclosure("Given information",grid({columns:exercise.reference[0],rows:exercise.reference[1]},"Given information")));
-      support.replaceChildren();
-      if(guided) support.append(disclosure("Show a hint",element("p",null,exercise.hint)),
-        disclosure("Show worked answer",workedQuery(exercise.sql),element("p",null,exercise.explanation)));
-      editor.value=typeof state.drafts[exercise.id]==="string" ? state.drafts[exercise.id] : "";
+      const hint = exercise.hint ? disclosure("Show a hint",element("p",null,exercise.hint)) : null;
+      const solution = disclosure("Show worked answer",workedQuery(exercise.sql),element("p",null,exercise.explanation));
+      for (const item of [hint,solution].filter(Boolean)) {
+        const usedHelp = () => (item === solution ? portal.reviewed : portal.assisted)(route(exercise.id),progressKey(exercise.id));
+        item.firstElementChild.addEventListener("click",() => {
+          if (!item.open) usedHelp();
+        });
+        item.addEventListener("toggle",() => { if (item.open) usedHelp(); });
+      }
+      support.replaceChildren(...[hint,solution].filter(Boolean));
+      const latest = load();
+      editor.value=typeof latest.drafts[exercise.id]==="string" ? latest.drafts[exercise.id] : "";
       editor.placeholder=exercise.kind && exercise.kind!=="SELECT" ? exercise.kind+" …" : "SELECT …";
       recolour();
-      state.active=exercise.id;
-      state.last={...state.last,[set]:exercise.id};
-      save(state);
+      latest.active=exercise.id;
+      latest.last={...latest.last,[set]:exercise.id};
+      save(latest);
+      portal.remember(route(),"SQL · " + exercise.title);
       paintOptions();
       clearOutput("Run your query to see its result.");
     }
-    options.addEventListener("change",()=>open(exercises.find(item=>item.id===options.value)));
+    options.addEventListener("change",()=>{
+      const selected = tasks.find(item=>item.id===options.value);
+      if (!selected) return;
+      const next = route(selected.id);
+      if (!portal.syncRoute) { location.hash = "#" + next; return; }
+      portal.syncRoute(next);
+      open(selected);
+    });
     editor.addEventListener("input",()=>{
-      state.drafts[current.id]=editor.value;
-      save(state);
+      editDraft(editor.value);
       clearOutput("Query edited. Run it to update the grid.");
     });
     reset.addEventListener("click",()=>{
+      if (!editor.value) { editor.focus(); return; }
+      if (!window.confirm("Clear the saved query for this exercise in this browser?")) return;
       if (running) stop();
-      delete state.drafts[current.id];
-      save(state);
+      editDraft("");
       editor.value="";recolour();
       clearOutput("Query reset.");
       editor.focus();
     });
-    function finish(data) {
+    function revealOutput() {
+      // Bring feedback into a short viewport without moving focus out of the editor.
+      requestAnimationFrame(()=>{
+        if (!output.isConnected || running) return;
+        const bottom=(feedback.hidden ? action : feedback).getBoundingClientRect().bottom;
+        const room=controls.getBoundingClientRect().top - 66;
+        const shift=Math.min(bottom+12-window.innerHeight,room);
+        if(shift>0)window.scrollBy({top:shift,behavior:"instant"});
+      });
+    }
+    function finish(data,graded = false) {
       clearTimeout(timer);
       running=false;
       run.disabled=false;
       check.disabled=false;
       editor.readOnly=false;
+      revealOutput();
       if (data.error) {
         action.dataset.error="true";
         action.textContent=data.error;
+        if (graded) portal.miss(route(),"SQL · "+ current.title);
         return;
       }
       const count = data.actual.rows.length;
       action.textContent=data.affected!==undefined?(current.kind==="CREATE"?"Table created. Compare its columns and keys below.":data.affected+" row(s) affected. The grid shows the table after the change."):`Done. ${count} ${count===1?"row":"rows"} returned in ${data.elapsed.toFixed(1)} ms.`;
       results.append(grid(data.actual,"Your Result Grid"));
       if (!data.expected) return;
-      results.append(grid(data.expected,"Expected Result Grid"));
+      const expectedGrid=grid(data.expected,"Expected Result Grid");
+      const identical=data.comparison.ok &&
+        JSON.stringify(data.expected.columns)===JSON.stringify(data.actual.columns) &&
+        JSON.stringify(data.expected.rows)===JSON.stringify(data.actual.rows);
+      if(identical && window.matchMedia("(max-width: 760px)").matches){
+        results.append(disclosure("Show matching expected grid",expectedGrid));
+      } else results.append(expectedGrid);
       feedback.hidden=false;
       feedback.className="feedback sql-feedback "+(data.comparison.ok?"good":"bad");
-      feedback.append(element("strong",null,data.comparison.message));
-      feedback.append(element("p",null,data.comparison.ok ? current.explanation : reviewClue(current,data.actual,data.expected)));
+      const helped = portal.isAssisted(route());
+      const independent = !helped || portal.progress(route(),progressKey()) === "Completed";
+      feedback.append(element("strong",null,data.comparison.ok ?
+        (independent ? "Correct. " : "Correct with help. ") + data.comparison.message : data.comparison.message));
+      const clue = data.comparison.ok ? current.explanation : reviewClue(current,data.actual,data.expected);
+      if (clue) feedback.append(element("p",null,clue));
       if (data.comparison.ok) {
-        complete(current.id);
+        complete(current.id,{assisted:helped});
+        portal.resolve(route());
         paintOptions();
+      } else {
+        portal.miss(route(),"SQL · "+ current.title);
       }
     }
     function execute(grade) {
@@ -316,12 +379,12 @@
       try {
         if (!worker) {
           worker=new Worker(new URL("sql-studio-worker.js",document.baseURI));
-          worker.onmessage=({data})=>{if (data.id===request && running) finish(data);};
           worker.onerror=()=>{
             stop();
             finish({error:"The query engine could not start. Reload the hub and try again."});
           };
         }
+        worker.onmessage=({data})=>{if (data.id===request && running) finish(data,grade);};
         timer=setTimeout(()=>{
           stop();
           finish({error:"The query took too long. Narrow the filter, check your join, or add a LIMIT and try again."});
@@ -337,6 +400,7 @@
     editor.addEventListener("keydown",event=>{
       if ((event.ctrlKey || event.metaKey) && event.key==="Enter") {event.preventDefault();execute(false);}
     });
+    portal.syncRoute?.(route(),{replace:true});
     open(current);
     return stop;
   }

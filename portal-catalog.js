@@ -79,7 +79,7 @@ window.ICT200_CATALOG = {
     },
     {
       "id": "ICT200-Week-11-Normalization-Workshop",
-      "title": "Week 11 Normalization Workshop",
+      "title": "Normalization workshop",
       "section": "labs",
       "group": "Week-11",
       "path": "materials/labs/ICT200-Week-11-Normalization-Workshop.pdf",
@@ -90,7 +90,7 @@ window.ICT200_CATALOG = {
     },
     {
       "id": "ICT200-Week-12-Project-Database-Implementation",
-      "title": "Week 12 Project Database Implementation",
+      "title": "Project database implementation",
       "section": "labs",
       "group": "Week-12",
       "path": "materials/labs/ICT200-Week-12-Project-Database-Implementation.pdf",
@@ -414,238 +414,274 @@ window.ICT200_CATALOG = {
       "term": "July 2025",
       "code": "jul2025",
       "title": "Countries, passports and citizens",
-      "ref": "Part B · Q2(b)"
+      "ref": "Part B · Q2(b)",
+      "marks": 4
     },
     {
       "id": "jul2025-menus",
       "term": "July 2025",
       "code": "jul2025",
       "title": "Restaurant menus and reviews",
-      "ref": "Part B · Q3(b)"
+      "ref": "Part B · Q3(b)",
+      "marks": 5
     },
     {
       "id": "jul2025-order-item",
       "term": "July 2025",
       "code": "jul2025",
       "title": "Orders and weak order items",
-      "ref": "Part B · Q4"
+      "ref": "Part B · Q4",
+      "marks": 5
     },
     {
       "id": "jul2025-3nf",
       "term": "July 2025",
       "code": "jul2025",
       "title": "College T-shirt orders · ERD from 3NF",
-      "ref": "Part B · Q5(e)"
+      "ref": "Part B · Q5(e)",
+      "marks": 5
     },
     {
       "id": "jul2025-publications",
       "term": "July 2025",
       "code": "jul2025",
       "title": "UiTM Press book publications",
-      "ref": "Part C · Q1"
+      "ref": "Part C · Q1",
+      "marks": 20
     },
     {
       "id": "feb2025-chairs",
       "term": "February 2025",
       "code": "feb2025",
       "title": "A professor chairs a department",
-      "ref": "Part B · Q2(b)"
+      "ref": "Part B · Q2(b)",
+      "marks": 4
     },
     {
       "id": "feb2025-teaching",
       "term": "February 2025",
       "code": "feb2025",
       "title": "Students, courses and professors",
-      "ref": "Part B · Q3(b)"
+      "ref": "Part B · Q3(b)",
+      "marks": 5
     },
     {
       "id": "feb2025-receipts",
       "term": "February 2025",
       "code": "feb2025",
       "title": "Receipts and books",
-      "ref": "Part B · Q4"
+      "ref": "Part B · Q4",
+      "marks": 5
     },
     {
       "id": "feb2025-contracts",
       "term": "February 2025",
       "code": "feb2025",
       "title": "Hotel agency contracts",
-      "ref": "Part B · Q5(e)"
+      "ref": "Part B · Q5(e)",
+      "marks": 5
     },
     {
       "id": "feb2025-reservations",
       "term": "February 2025",
       "code": "feb2025",
       "title": "DoubleTree Hotel reservations",
-      "ref": "Part C · Q1"
+      "ref": "Part C · Q1",
+      "marks": 20
     },
     {
       "id": "jul2024-mechanics",
       "term": "July 2024",
       "code": "jul2024",
       "title": "Mechanics, cars and customers",
-      "ref": "Part B · Q2(b)"
+      "ref": "Part B · Q2(b)",
+      "marks": 4
     },
     {
       "id": "jul2024-mall",
       "term": "July 2024",
       "code": "jul2024",
       "title": "Pelangi Mall branches",
-      "ref": "Part B · Q3(b)"
+      "ref": "Part B · Q3(b)",
+      "marks": 5
     },
     {
       "id": "jul2024-bank",
       "term": "July 2024",
       "code": "jul2024",
       "title": "Banks and loans",
-      "ref": "Part B · Q4"
+      "ref": "Part B · Q4",
+      "marks": 5
     },
     {
       "id": "jul2024-3nf",
       "term": "July 2024",
       "code": "jul2024",
       "title": "Prescription and admission record · ERD from 3NF",
-      "ref": "Part B · Q5(e)"
+      "ref": "Part B · Q5(e)",
+      "marks": 5
     },
     {
       "id": "jul2024-travel",
       "term": "July 2024",
       "code": "jul2024",
       "title": "Happy Travel bookings",
-      "ref": "Part C · Q1"
+      "ref": "Part C · Q1",
+      "marks": 20
     },
     {
       "id": "jul2023-materials",
       "term": "July 2023",
       "code": "jul2023",
       "title": "Suppliers, workers and raw materials",
-      "ref": "Part B · Q2"
+      "ref": "Part B · Q2",
+      "marks": 8
     },
     {
       "id": "jul2023-enrolment",
       "term": "July 2023",
       "code": "jul2023",
       "title": "Students enrolling in courses",
-      "ref": "Part B · Q3(b)"
+      "ref": "Part B · Q3(b)",
+      "marks": 5
     },
     {
       "id": "jul2023-3nf",
       "term": "July 2023",
       "code": "jul2023",
       "title": "Villa bookings and facilities · ERD from 3NF",
-      "ref": "Part B · Q5(e)"
+      "ref": "Part B · Q5(e)",
+      "marks": 5
     },
     {
       "id": "jul2023-zoo",
       "term": "July 2023",
       "code": "jul2023",
       "title": "Zooza Zoo animal husbandry",
-      "ref": "Part C · Q1"
+      "ref": "Part C · Q1",
+      "marks": 20
     },
     {
       "id": "feb2023-warehouse",
       "term": "February 2023",
       "code": "feb2023",
       "title": "Warehouse and stock cardinality",
-      "ref": "Part B · Q2(b)(i)"
+      "ref": "Part B · Q2(b)(i)",
+      "sharedMarks": 4
     },
     {
       "id": "feb2023-teacher",
       "term": "February 2023",
       "code": "feb2023",
       "title": "A teacher and a class in Chen notation",
-      "ref": "Part B · Q2(b)(ii)"
+      "ref": "Part B · Q2(b)(ii)",
+      "sharedMarks": 4
     },
     {
       "id": "feb2023-clubs",
       "term": "February 2023",
       "code": "feb2023",
       "title": "Students, clubs and advisors",
-      "ref": "Part B · Q3(b)"
+      "ref": "Part B · Q3(b)",
+      "marks": 5
     },
     {
       "id": "feb2023-3nf",
       "term": "February 2023",
       "code": "feb2023",
       "title": "Robo Industries invoice · ERD from 3NF",
-      "ref": "Part B · Q5(e)"
+      "ref": "Part B · Q5(e)",
+      "marks": 5
     },
     {
       "id": "feb2023-laboratory",
       "term": "February 2023",
       "code": "feb2023",
       "title": "Civil Engineering laboratory instruments",
-      "ref": "Part C · Q1"
+      "ref": "Part C · Q1",
+      "marks": 20
     },
     {
       "id": "dec2019-toys",
       "term": "December 2019",
       "code": "dec2019",
       "title": "Toy manufacturers and purchases",
-      "ref": "Part B · Q3(a)(iii)"
+      "ref": "Part B · Q3(a)(iii)",
+      "marks": 5
     },
     {
       "id": "dec2019-faculty",
       "term": "December 2019",
       "code": "dec2019",
       "title": "Faculty and courses",
-      "ref": "Part B · Q4(a)"
+      "ref": "Part B · Q4(a)",
+      "marks": 5
     },
     {
       "id": "dec2019-3nf",
       "term": "December 2019",
       "code": "dec2019",
       "title": "Sports competition · ERD from 3NF",
-      "ref": "Part B · Q5(e)"
+      "ref": "Part B · Q5(e)",
+      "marks": 5
     },
     {
       "id": "dec2019-loans",
       "term": "December 2019",
       "code": "dec2019",
       "title": "Private college student loans",
-      "ref": "Part C · Q1"
+      "ref": "Part C · Q1",
+      "marks": 20
     },
     {
       "id": "dec2018-multivalue",
       "term": "December 2018",
       "code": "dec2018",
       "title": "Multivalued attributes in Chen notation",
-      "ref": "Part B · Q1"
+      "ref": "Part B · Q1",
+      "marks": 9
     },
     {
       "id": "dec2018-projects",
       "term": "December 2018",
       "code": "dec2018",
       "title": "Employees and projects",
-      "ref": "Part B · Q2"
+      "ref": "Part B · Q2",
+      "marks": 5
     },
     {
       "id": "dec2018-campus",
       "term": "December 2018",
       "code": "dec2018",
       "title": "Entities in a university scenario",
-      "ref": "Part B · Q4"
+      "ref": "Part B · Q4",
+      "marks": 6
     },
     {
       "id": "dec2018-centres",
       "term": "December 2018",
       "code": "dec2018",
       "title": "Ministry youth centres",
-      "ref": "Part C · Q1"
+      "ref": "Part C · Q1",
+      "marks": 20
     },
     {
       "id": "feb2026-orders",
       "term": "February 2026",
       "code": "feb2026",
       "title": "GuraGend Supplies",
-      "ref": "Part B · Q3(b)"
+      "ref": "Part B · Q3(b)",
+      "marks": 5,
+      "adapted": true
     },
     {
       "id": "feb2026-3nf",
       "term": "February 2026",
       "code": "feb2026",
       "title": "Restoran Sofnor Maju receipt",
-      "ref": "Part B · Q5(e)"
+      "ref": "Part B · Q5(e)",
+      "marks": 5,
+      "adapted": true
     },
     {
       "id": "feb2026-chen",
@@ -653,7 +689,8 @@ window.ICT200_CATALOG = {
       "code": "feb2026",
       "title": "Chen teaching and enrolment",
       "ref": "Part B · Q2(a)",
-      "marks": 4
+      "marks": 4,
+      "adapted": true
     },
     {
       "id": "turq-water",

@@ -269,13 +269,18 @@
   }
   for(const c of window.ICT200_EXAMS) lessons[c.id]={title:c.title,steps:window.ICT200_ARCHIVE.titles(c).map(t=>[t])};
   const questions=window.ICT200_ERD.questions;
-  document.querySelector("#collections").innerHTML=[...new Set(questions.map(q=>q.section))].map(section=>
-    '<section class="collection"><h2>'+esc(section)+'</h2><ul>'+questions.filter(q=>q.section===section).map(q=>
-      '<li><a href="#'+q.parts[0]+'"><span><small>'+esc(q.source)+'</small><strong>'+esc(q.title)+'</strong><span>'+esc(q.topics)+'</span></span><b aria-hidden="true">→</b></a></li>').join("")+'</ul></section>').join("");
+  function workedLink(id) {
+    return "#"+id+"/"+window.ICT200_ERD.savedStep(id);
+  }
+  function showLibrary() {
+    document.querySelector("#collections").innerHTML=[...new Set(questions.map(q=>q.section))].map(section=>
+      '<section class="collection"><h2>'+esc(section)+'</h2><ul>'+questions.filter(q=>q.section===section).map(q=>
+        '<li><a href="'+workedLink(q.parts[0])+'"><span><small>'+esc(q.source)+'</small><strong>'+esc(q.title)+'</strong><span>'+esc(q.topics)+'</span></span><b aria-hidden="true">→</b></a></li>').join("")+'</ul></section>').join("");
+  }
   function questionNav(q){
     const i=questions.indexOf(q);
     function link(other,label,cls){
-      return other?'<a class="'+cls+'" href="#'+other.parts[0]+'"><small>'+label+'</small><strong>'+esc(other.title)+'</strong></a>':"";
+      return other?'<a class="'+cls+'" href="'+workedLink(other.parts[0])+'"><small>'+label+'</small><strong>'+esc(other.title)+'</strong></a>':"";
     }
     return '<nav class="question-nav" aria-label="Questions">'+link(questions[i-1],"← Previous question","previous-question")+
       link(questions[i+1],"Next question →","next-question")+'</nav>';
@@ -286,9 +291,31 @@
     const [title,label,quote,ask,points,stage]=steps[i];
     return '<article class="step"><small>Step '+(i+1)+' of '+steps.length+'</small><h3 tabindex="-1">'+esc(title)+'</h3><blockquote class="clue"><span class="label">'+esc(label)+'</span> · <q>'+annotate(quote,ex)+'</q></blockquote><p><strong>'+esc(ask)+'</strong></p><ul class="teaching-points">'+points.map(t=>'<li>'+annotate(t,ex)+'</li>').join("")+'</ul>'+diagram(ex,stage)+(stage===5&&ex.type==="eerd"?truth(ex):"")+'</article>';
   }
+  let fromPicker=false;
+  let requestedStep=false;
+  // Embedded steps use the hub's history. A second history inside the frame
+  // would stop Back from restoring the previous step after a reload.
+  function goToStep(destination){
+    if(!document.body.classList.contains("portal-embedded")){
+      location.hash=destination;
+      return;
+    }
+    if(location.hash==="#"+destination)return;
+    history.replaceState(null,"","#"+destination);
+    requestedStep=true;
+    refreshStep();
+    requestedStep=false;
+  }
+  document.addEventListener("click",event=>{
+    if(!document.body.classList.contains("portal-embedded") || event.defaultPrevented ||
+       event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)return;
+    const a=event.target.closest('a[href^="#"]');
+    if(!a || a.target || !/^#[\w-]+\/\d+$/.test(a.hash))return;
+    event.preventDefault();
+    goToStep(a.hash.slice(1));
+  });
   function show(){
     const [id,num]=location.hash.slice(1).split("/");
-    if(id) window.ICT200_STORE.setItem("ict200-erd-step-"+id,num||"1");
     const ex=exercises.find(e=>e.id===id);
     const root=document.querySelector("#lesson"),library=document.querySelector("#library");
     library.hidden=!!ex;
@@ -299,28 +326,54 @@
       document.title="ERD and EERD question library · ICT200";
       root.replaceChildren();
       delete root.dataset.case;
+      showLibrary();
       return;
     }
     const lesson=lessons[ex.id],question=questions.find(q=>q.parts.includes(ex.id));
     document.title=question.title+" · ICT200 worked answers";
     document.body.classList.toggle("printing-exam",ex.type==="mixed");
-    const index=Math.max(0,Math.min(lesson.steps.length-1,(Number.parseInt(num,10)||1)-1));
-    const open=root.dataset.case===ex.id && Boolean(root.querySelector(".source-paper,.question-original")?.open);
+    const requested=Number(num);
+    const index=Math.max(0,Math.min(lesson.steps.length-1,(Number.isInteger(requested)?requested:1)-1));
+    window.ICT200_STORE.setItem("ict200-erd-step-"+id,index+1);
+    const sameCase=root.dataset.case===ex.id;
+    const open=sameCase ? Boolean(root.querySelector(".source-paper")?.open) : matchMedia("(min-width: 960px)").matches;
+    const scansOpen=sameCase && root.querySelector(".arc-scans")?.open;
+    const embedded=document.body.classList.contains("portal-embedded");
+    if(embedded)window.parent.postMessage({type:"ict200-erd-worked-step",id,step:index+1,requested:requestedStep},location.origin);
+    else {
+      if(!sameCase)window.ICT200_PORTAL.reviewed(id);
+      window.ICT200_PORTAL.remember("erd/"+id+"/answer/"+(index+1),question.title+" · Worked answer");
+    }
     root.dataset.case=ex.id;
     const parts=question.parts.length>1?'<nav class="parts" aria-label="Question parts">'+question.parts.map((p,i)=>
-      '<a href="#'+p+'" '+(p===id?'aria-current="page"':'')+'>Part ('+String.fromCharCode(97+i)+') · '+esc(lessons[p].title.split(" · ")[1])+'</a>').join("")+'</nav>':"";
+      '<a href="'+workedLink(p)+'" '+(p===id?'aria-current="page"':'')+'>Part ('+String.fromCharCode(97+i)+') · '+esc(lessons[p].title.split(" · ")[1])+'</a>').join("")+'</nav>':"";
     root.innerHTML='<div class="question-title"><small>'+esc(question.section)+' / '+esc(question.source)+'</small><h1 tabindex="-1">'+esc(question.title)+'</h1>'+parts+'</div>'+
-      originalExercise(ex,open)+'<div class="reading-content">'+stepHTML(ex,index)+
+      '<div class="erd-study-grid"><div class="erd-study-question">'+originalExercise(ex,open)+'</div>'+
+      '<div class="reading-content"><label class="worked-step-nav">Step <select aria-label="Worked step">'+
+      lesson.steps.map(([title],i)=>'<option value="'+(i+1)+'" '+(i===index?"selected":"")+'>'+(i+1)+'. '+esc(title)+'</option>').join("")+
+      '</select></label>'+stepHTML(ex,index)+
       '<div class="controls"><button type="button" id="prev">Previous step</button><button type="button" id="next" class="next">Next step</button></div>'+
-      (parts && index===lesson.steps.length-1 && id===question.parts[0]?'<a class="continue-part" href="#'+question.parts[1]+'">Continue to part (b) →</a>':'')+
-      questionNav(question)+'</div>';
-    const navigation = window.ICT200_ERD.navigationBar(question,id,lesson.steps,index,focusStep);
+      (parts && index===lesson.steps.length-1 && id===question.parts[0]?'<a class="continue-part" href="'+workedLink(question.parts[1])+'">Continue to part (b) →</a>':'')+
+      '</div></div>'+questionNav(question);
+    const navigation = window.ICT200_ERD.navigationBar(question,id,lesson.steps,index);
     navigation.append(hintControl());
     root.prepend(navigation);
+    if(!embedded){
+      const practise=document.createElement("a");
+      practise.className="worked-practise";
+      practise.href="index.html#erd/"+id;
+      practise.textContent="Practise this case";
+      root.querySelector(".question-title").append(practise);
+    }
+    if(scansOpen)root.querySelector(".arc-scans").open=true;
+    root.querySelector(".worked-step-nav select").onchange=event=>{
+      fromPicker=true;
+      goToStep(id+"/"+event.target.value);
+    };
     if(ex.archive)window.ICT200_ARCHIVE.bindStepView(root,show);
     for(const [key,change] of [["prev",-1],["next",1]]){
       const b=document.getElementById(key); b.disabled=index+change<0||index+change>=lesson.steps.length;
-      b.onclick=()=>{location.hash=ex.id+"/"+(index+1+change);};
+      b.onclick=()=>goToStep(ex.id+"/"+(index+1+change));
     }
   }
   window.addEventListener("beforeprint",()=>{
@@ -329,6 +382,7 @@
     const chosen=exercises.find(e=>e.id===current);
     if(chosen.archive){
       document.querySelector("#print").innerHTML='<section class="sheet"><h2>'+esc(chosen.title)+'</h2>'+originalExercise(chosen,true)+'</section>'+lessons[current].steps.map((_,i)=>'<section class="sheet">'+stepHTML(chosen,i)+'</section>').join("");
+      document.querySelector("#print .arc-scans")?.setAttribute("open","");
       return;
     }
     const printable=document.body.classList.contains("printing-exam") ? exercises.filter(e=>e.id===current) : exercises.filter(e=>e.type!=="mixed" && !e.archive);
@@ -352,14 +406,21 @@
   function focusStep(){
     const heading=document.querySelector("#lesson .step h3");
     heading.focus({preventScroll:true});
-    if(!document.body.classList.contains("portal-embedded")) heading.closest(".step").scrollIntoView({block:"start"});
+    if(!document.body.classList.contains("portal-embedded")) heading.closest(".reading-content").scrollIntoView({block:"start"});
   }
-  window.addEventListener("hashchange",()=>{
+  function refreshStep(){
+    const root=document.querySelector("#lesson");
+    const previousCase=root.dataset.case;
     show();
     if(!document.querySelector("#library").hidden) document.querySelector("#library h1").focus();
-    else if(location.hash.includes("/")) focusStep();
-    else { document.querySelector("#lesson h1").focus({preventScroll:true}); window.scrollTo(0,0); }
-  });
+    else if(fromPicker)root.querySelector(".worked-step-nav select").focus({preventScroll:true});
+    else if(previousCase===root.dataset.case && location.hash.includes("/"))focusStep();
+    else {
+      root.querySelector("h1").focus({preventScroll:true});
+      if(!document.body.classList.contains("portal-embedded"))window.scrollTo(0,0);
+    }
+    fromPicker=false;
+  }
+  window.addEventListener("hashchange",refreshStep);
   show();
-  if(document.querySelector("#library").hidden && location.hash.includes("/")) focusStep();
 })();
