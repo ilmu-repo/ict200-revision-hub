@@ -37,7 +37,7 @@
     details.append(element("summary",null,"Tables and sample rows"));
     const list = element("div","sql-schema-list");
     dataset.tables.forEach(table=>{
-      if(exercise?.kind==="CREATE" && table.name===exercise.table)return;
+      if (exercise?.excludedTables?.includes(table.name) || (exercise?.kind==="CREATE" && table.name===exercise.table)) return;
       if(exercise?.id==="farm-b")table={...table,rows:table.name==="ENCLOSURE"?[["A1","Main","North",12]]:table.name==="CUSTOMER"?table.rows:[]};
       const entry = element("details","sql-schema-table");
       const fields = element("ul");
@@ -60,8 +60,10 @@
     region.tabIndex=0;
     region.setAttribute("role","region");
     region.setAttribute("aria-label",title);
+    if (result.columns.length >= 5) region.classList.add("sql-wide-grid");
     const table = element("table");
     const caption = element("caption",null,title);
+    if (result.columns.length >= 5) caption.append(element("span","sql-scroll-note","Scroll to see all columns"));
     const head = element("thead");
     const headers = element("tr");
     result.columns.forEach(name=>{
@@ -106,7 +108,7 @@
       if(/^(?:--|#|\/\*)/.test(token))style="comment";
       else if(/^['"]/.test(token))style="string";
       else if(/^\d/.test(token))style="number";
-      else if(/^(SELECT|FROM|INNER|OUTER|LEFT|RIGHT|CROSS|JOIN|USING|ON|AS|WHERE|NOT|EXISTS|AND|OR|ORDER|GROUP|BY|HAVING|LIMIT|DESC|ASC|CASE|WHEN|THEN|ELSE|END|IN|IS|NULL|BETWEEN|LIKE|DISTINCT|CREATE|TABLE|PRIMARY|FOREIGN|KEY|REFERENCES|INSERT|INTO|VALUES|UPDATE|SET|WITH|INT|VARCHAR|DATE|DECIMAL|UNSIGNED|SMALLINT)$/i.test(token))style="keyword";
+      else if(/^(SELECT|FROM|INNER|OUTER|LEFT|RIGHT|CROSS|JOIN|USING|ON|AS|WHERE|NOT|EXISTS|AND|OR|ORDER|GROUP|BY|HAVING|LIMIT|DESC|ASC|CASE|WHEN|THEN|ELSE|END|IN|IS|NULL|BETWEEN|LIKE|DISTINCT|CREATE|TABLE|PRIMARY|FOREIGN|KEY|REFERENCES|INSERT|INTO|VALUES|UPDATE|SET|WITH|DROP|EXISTS|FETCH|FIRST|NEXT|ROW|ROWS|ONLY|INT|VARCHAR|CHAR|DATE|TIME|DECIMAL|UNSIGNED|SMALLINT)$/i.test(token))style="keyword";
       else if(/^(COUNT|SUM|AVG|MIN|MAX|DATE_FORMAT|YEAR|CONCAT|UPPER|LOWER|ROUND|LENGTH)$/i.test(token))style="function";
       else if(/^[a-z_]/i.test(token)){
         const introducesTable=/^(FROM|JOIN|INTO|UPDATE|REFERENCES|TABLE)$/i.test(previous);
@@ -142,6 +144,7 @@
     const set=knownSet ? setId : Object.keys(sets).find(k=>sets[k].exercises.some(t=>t.id===state.active)) || "themepark";
     const dataset=sets[set] || window.ICT200_THEMEPARK_SQL;
     const guided=Boolean(sets[set]);
+    const exam=dataset.exam;
     const tableNames=new Set(dataset.tables.map(table=>table.name.toUpperCase()));
     const tasks=guided?dataset.exercises:themepark;
     let current=tasks.find(task=>task.id===exerciseId) || tasks.find(task=>task.id===state.active) ||
@@ -156,12 +159,23 @@
     }
     let worker = null, request = 0, timer = null, running = false;
     const section = element("section","card card-pad sql-studio");
+    if (exam) section.classList.add("sql-exam-studio");
     const heading = element("h2",null,guided?dataset.name:"THEMEPARKDB SQL Studio");
     const menu=element("label","sql-set-choice");
     menu.append(element("span",null,"Practice set"));
     const setPicker=element("select","portal-picker");
     setPicker.setAttribute("aria-label","SQL practice set");
-    for(const [id,label] of [["themepark","THEMEPARKDB skills"],...Object.entries(sets).map(([k,v])=>[k,v.name])])setPicker.add(new Option(label,id));
+    const examGroup=element("optgroup");
+    examGroup.label="Past exams";
+    const practiceGroup=element("optgroup");
+    practiceGroup.label="Course practice";
+    practiceGroup.append(new Option("THEMEPARKDB skills","themepark"));
+    for(const [id,item] of Object.entries(sets)){
+      const group = item.exam ? examGroup : practiceGroup;
+      const label = item.exam ? item.exam.term + " · " + item.name : item.name;
+      group.append(new Option(label,id));
+    }
+    setPicker.append(examGroup,practiceGroup);
     setPicker.value=set;
     setPicker.onchange=()=>{location.hash="#sql/"+setPicker.value;};
     menu.append(setPicker);
@@ -193,6 +207,16 @@
     const run = button("Run query","button secondary");
     const check = button("Check answer");
     const reset = button("Reset query","button ghost");
+    const preview = button("Show expected grid","button secondary");
+    preview.setAttribute("aria-expanded","false");
+    preview.setAttribute("aria-controls","sql-preview");
+    const previewArea = element("div","sql-preview");
+    previewArea.id="sql-preview";
+    const previewStatus = element("p","sql-action");
+    previewStatus.setAttribute("role","status");
+    const previewGrid = element("div","sql-preview-grid");
+    previewArea.append(previewStatus,previewGrid);
+    previewArea.hidden = true;
     const controls = element("div","button-row sql-query-actions");
     controls.append(run,check);
     const actionLabel = element("h3","sql-output-label","Action Output");
@@ -205,7 +229,7 @@
     const results = element("div","sql-grids");
     const references=element("aside","sql-references");
     references.setAttribute("aria-label","Database reference");
-    if(guided) {
+    if(dataset.diagram) {
       const diagram=element("img");
       diagram.src=dataset.diagram;
       diagram.alt="Crow’s Foot diagram for "+dataset.name+". Table names, keys and references are also listed under View tables and sample rows.";
@@ -217,8 +241,34 @@
     const questionArea=element("div","sql-pane-question");
     const situation=guided?dataset.scenario+" Each run starts with fresh sample rows. Compare written explanations with the worked PDF.":
       "Practise with a browser copy of THEMEPARKDB. Use MySQL Workbench for lab setup and data changes.";
-    const reference=disclosure("Database reference",element("p","muted",situation),references);
+    const reference=exam ? references : disclosure("Database reference",element("p","muted",situation),references);
     questionArea.append(task);
+    if (exam) {
+      const relations = element("ul","sql-printed-schema");
+      for (const name of dataset.printedSchema) {
+        const table = dataset.tables.find(item=>item.name===name);
+        const line = element("li");
+        line.append(element("strong",null,name),document.createTextNode(" ("));
+        for (const [index,field] of table.fields.entries()) {
+          if (index) line.append(document.createTextNode(", "));
+          if (field.pk) line.append(element("u","sql-printed-pk",field.name));
+          else line.append(document.createTextNode(field.name));
+          if (field.fk && field.name!=="CoachID") line.append(document.createTextNode("*"));
+        }
+        line.append(document.createTextNode(")"));
+        relations.append(line);
+      }
+      const paperSchema = disclosure("Printed relational schema",relations,
+        element("p","sql-exam-note","Underlined fields are primary keys. An asterisk marks a foreign key in the paper."));
+      const documents = element("div","sql-exam-links");
+      for(const [href,label] of [[exam.original,"Original question"],[exam.scheme,"Suggested scheme"],[exam.objectives,"SQL objective questions"]]){
+        const link=element("a","button secondary",label);
+        link.href=href;
+        if(!href.startsWith("#")) {link.target="_blank";link.rel="noopener";}
+        documents.append(link);
+      }
+      questionArea.append(paperSchema,element("p","sql-exam-note",dataset.scenario),documents);
+    }
     const referencePane=element("div","sql-pane-reference");
     referencePane.append(reference);
     const sourcePane=element("aside","sql-pane-source");
@@ -238,21 +288,28 @@
     editorPane.append(output,support,draftActions,status);
     selectorTools.append(selectors);
     const studioHeader=element("header","sql-studio-header");
-    studioHeader.append(heading,selectorTools);
+    const studioTitle=element("div","sql-studio-title");
+    if (exam) studioTitle.append(element("p","sql-exam-reference",exam.reference));
+    studioTitle.append(heading);
+    studioHeader.append(studioTitle,selectorTools);
     section.append(studioHeader,work);
-    if(guided){
+    if(guided && !exam){
       const downloads=element("div","sql-downloads");
       for(const [file,label] of [["questions","Download questions (PDF)"],["answers","Download worked answers (PDF)"]]){
         const a=element("a",null,label);a.href="sql-papers/"+set+"-"+file+".pdf";a.download="";downloads.append(a);
       }
       references.append(disclosure("Practice PDFs",downloads));
-    } else {
+    } else if(!guided) {
       const setup = element("a","button secondary","Open lab setup and data");
       setup.href = "#labs";
       references.append(setup);
     }
     parent.append(section);
-    window.ICT200_V5.tabs(work,[["Question",questionArea],["Query",editorPane],["Tables",referencePane,()=>{reference.open=true;}]],1);
+    window.ICT200_V5.tabs(work,[
+      ["Question",questionArea],
+      ["Query",editorPane],
+      ["Tables",referencePane,()=>{if (exam) tableReference.open=true; else reference.open=true;}]
+    ],exam ? 0 : 1);
 
     function paintOptions() {
       options.replaceChildren();
@@ -274,6 +331,7 @@
       running=false;
       run.disabled=false;
       check.disabled=false;
+      preview.disabled=false;
       editor.readOnly=false;
     }
     function open(exercise) {
@@ -283,11 +341,18 @@
       tableReference=schemas(dataset,exercise);
       references.prepend(tableReference);
       selectorTools.open=false;
-      queryTitle.textContent=guided?"("+exercise.part+") "+exercise.title+" · "+exercise.marks+" marks":exercise.title;
-      title.textContent=guided?"("+exercise.part+") "+exercise.title+" · "+exercise.marks+" marks":exercise.title;
+      const marks = exercise.marks + (exercise.marks === 1 ? " mark" : " marks");
+      const label = guided ? (exam ? "6" : "") + "("+exercise.part+") "+exercise.title+" · "+marks : exercise.title;
+      queryTitle.textContent=label;
+      title.textContent=label;
       prompt.textContent=exercise.prompt;
       conditions.replaceChildren();
-      if(exercise.reference)conditions.append(disclosure("Given information",grid({columns:exercise.reference[0],rows:exercise.reference[1]},"Given information")));
+      if(exercise.reference){
+        const information=disclosure("Given information",grid({columns:exercise.reference[0],rows:exercise.reference[1]},"Given information"));
+        information.open=Boolean(exam);
+        conditions.append(information);
+      }
+      if(exercise.note) conditions.append(element("p","sql-exam-note",exercise.note));
       const hint = exercise.hint ? disclosure("Show a hint",element("p",null,exercise.hint)) : null;
       const solution = disclosure("Show worked answer",workedQuery(exercise.sql,tableNames),element("p",null,exercise.explanation));
       for (const item of [hint,solution].filter(Boolean)) {
@@ -297,7 +362,11 @@
         });
         item.addEventListener("toggle",() => { if (item.open) usedHelp(); });
       }
-      support.replaceChildren(...[hint,solution].filter(Boolean));
+      previewArea.hidden=true;
+      previewGrid.replaceChildren();
+      preview.textContent="Show expected grid";
+      preview.setAttribute("aria-expanded","false");
+      support.replaceChildren(...[...(exam?[preview,previewArea]:[]),hint,solution].filter(Boolean));
       const latest = load();
       editor.value=typeof latest.drafts[exercise.id]==="string" ? latest.drafts[exercise.id] : "";
       editor.placeholder=exercise.kind && exercise.kind!=="SELECT" ? exercise.kind+" …" : "SELECT …";
@@ -339,12 +408,25 @@
         if(shift>0)window.scrollBy({top:shift,behavior:"instant"});
       });
     }
-    function finish(data,graded = false) {
+    function finish(data,graded = false,previewing = false) {
       clearTimeout(timer);
       running=false;
       run.disabled=false;
       check.disabled=false;
+      preview.disabled=false;
       editor.readOnly=false;
+      if (previewing) {
+        previewStatus.dataset.error=String(Boolean(data.error));
+        previewStatus.textContent=data.error || "Expected output on the practice data.";
+        if(data.expected){
+          previewGrid.replaceChildren(grid(data.expected,"Expected Result Grid"));
+          portal.assisted(route(),progressKey());
+        }
+        if(matchMedia("(max-width: 860px)").matches) {
+          previewArea.scrollIntoView({block:"nearest"});
+        }
+        return;
+      }
       revealOutput();
       if (data.error) {
         action.dataset.error="true";
@@ -353,7 +435,15 @@
         return;
       }
       const count = data.actual.rows.length;
-      action.textContent=data.affected!==undefined?(current.kind==="CREATE"?"Table created. Compare its columns and keys below.":data.affected+" row(s) affected. The grid shows the table after the change."):`Done. ${count} ${count===1?"row":"rows"} returned in ${data.elapsed.toFixed(1)} ms.`;
+      if (current.kind==="DROP") {
+        action.textContent="Statement finished. The grid shows whether the table still exists.";
+      } else if (current.kind==="CREATE") {
+        action.textContent="Table created. Compare its columns and keys below.";
+      } else if (data.affected!==undefined) {
+        action.textContent=data.affected+" row(s) affected. The grid shows the data after the change.";
+      } else {
+        action.textContent=`Done. ${count} ${count===1?"row":"rows"} returned in ${data.elapsed.toFixed(1)} ms.`;
+      }
       const actualGrid=grid(data.actual,"Your Result Grid");
       results.append(actualGrid);
       if(count>3 && matchMedia("(max-width: 760px)").matches){
@@ -400,9 +490,9 @@
         portal.miss(route(),"SQL · "+ current.title);
       }
     }
-    function execute(grade) {
+    function execute(grade,previewing = false) {
       if (running) return;
-      if (!editor.value.trim()) {
+      if (!previewing && !editor.value.trim()) {
         clearOutput("Write your SQL statement first.");
         editor.focus();
         return;
@@ -412,32 +502,59 @@
         return;
       }
       const id=++request;
-      clearOutput("Running query…");
+      if (previewing) {
+        previewArea.hidden=false;
+        preview.setAttribute("aria-expanded","true");
+        preview.textContent="Hide expected grid";
+        previewStatus.dataset.error="false";
+        previewStatus.textContent="Loading expected grid…";
+      } else {
+        previewArea.hidden=true;
+        preview.setAttribute("aria-expanded","false");
+        preview.textContent="Show expected grid";
+        clearOutput("Running query…");
+      }
       running=true;
       run.disabled=true;
       check.disabled=true;
+      preview.disabled=true;
       editor.readOnly=true;
       try {
         if (!worker) {
           worker=new Worker(new URL("sql-studio-worker.js",document.baseURI));
           worker.onerror=()=>{
             stop();
-            finish({error:"The query engine could not start. Reload the hub and try again."});
+            finish({error:"The query engine could not start. Reload the hub and try again."},grade,previewing);
           };
         }
-        worker.onmessage=({data})=>{if (data.id===request && running) finish(data,grade);};
+        worker.onmessage=({data})=>{if (data.id===request && running) finish(data,grade,previewing);};
         timer=setTimeout(()=>{
           stop();
-          finish({error:"The query took too long. Narrow the filter, check your join, or add a LIMIT and try again."});
+          finish({error:previewing ? "The expected grid took too long to load. Try again." : "The query took too long. Narrow the filter, check your join, or add a LIMIT and try again."},grade,previewing);
         },6000);
-        worker.postMessage({id,sql:editor.value,exercise:current.id,check:grade});
+        worker.postMessage({id,sql:editor.value,exercise:current.id,check:grade,preview:previewing});
       } catch (_) {
         stop();
-        finish({error:"The query engine is unavailable. Reload the hub and try again."});
+        finish({error:"The query engine is unavailable. Reload the hub and try again."},grade,previewing);
       }
     }
     run.addEventListener("click",()=>execute(false));
     check.addEventListener("click",()=>execute(true));
+    preview.addEventListener("click",()=>{
+      if (previewArea.hidden) {
+        if (!previewGrid.childElementCount) {
+          execute(false,true);
+          return;
+        }
+        previewArea.hidden=false;
+        preview.setAttribute("aria-expanded","true");
+        preview.textContent="Hide expected grid";
+      } else {
+        previewArea.hidden=true;
+        preview.setAttribute("aria-expanded","false");
+        preview.textContent="Show expected grid";
+      }
+    });
     editor.addEventListener("keydown",event=>{
       if ((event.ctrlKey || event.metaKey) && event.key==="Enter") {event.preventDefault();execute(false);}
     });

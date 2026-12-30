@@ -686,3 +686,79 @@ html[data-look] body.erd-studio-page .erd-title{font-family:var(--v5-face);color
   .study-destinations .portal-shortcut-copy .portal-muted,
   .study-destinations .portal-shortcut-arrow { display:none }
 }
+#app .sql-exam-studio .sql-exam-reference {
+  margin:.12rem 0;
+  color:var(--portal-muted);
+  font-size:.79rem;
+  font-weight:640;
+}
+#app .sql-exam-studio .sql-exam-note {
+  margin:.6rem 0 0;
+  color:var(--portal-muted);
+  line-height:1.5;
+}
+#app .sql-exam-studio .sql-task .sql-exam-note {
+  padding:.55rem .65rem;
+  border-inline-start:3px solid var(--portal-accent);
+  border-radius:.35rem;
+  background:var(--portal-soft);
+  color:var(--portal-ink);
+  font-size:.88rem;
+}
+#app .sql-exam-links {
+  display:flex;
+  flex-wrap:wrap;
+  gap:.4rem;
+  margin:.7rem 0 .35rem;
+}
+#app .sql-exam-links a.button {
+  min-height:44px;
+  padding:.34rem .55rem;
+  border-color:var(--portal-control);
+  color:var(--portal-link);
+  font-size:.81rem;
+  text-decoration:none;
+}
+#app .sql-studio.sql-exam-studio .sql-grids {
+  grid-template-columns:minmax(0,1fr);
+}
+#app .sql-exam-studio .sql-grids > details { min-width:0 }
+#app .sql-exam-studio .sql-preview {
+  scroll-margin-top:var(--erd-hub-height);
+  margin:.35rem 0 .6rem;
+}
+#app .sql-exam-studio .sql-preview .sql-action {
+  margin-block:.25rem .4rem;
+}
+#app .sql-exam-studio .sql-grid:focus-visible {
+  outline:2px solid var(--portal-link);
+  outline-offset:2px;
+}
+.sql-scroll-note { display:none }
+@media(max-width:860px) {
+  #app .sql-exam-studio .sql-wide-grid table { width:max-content;min-width:100% }
+  #app .sql-exam-studio .sql-wide-grid :is(th,td) { white-space:nowrap }
+  #app .sql-exam-studio .sql-task { margin-block-start:0 }
+  #app .sql-exam-studio .sql-preview .sql-grid { max-height:45dvh }
+}
+@media(max-width:500px) {
+  #app .sql-exam-studio .sql-scroll-note {
+    display:block;
+    font-size:.72rem;
+    font-weight:500;
+    opacity:.9;
+  }
+}
+#app .sql-printed-schema {
+  margin:.2rem 0;
+  padding-inline-start:1.25rem;
+  font-size:.88rem;
+  overflow-wrap:anywhere;
+}
+#app .sql-printed-schema li + li { margin-block-start:.38rem }
+#app .sql-printed-schema .sql-printed-pk { font-weight:700 }
+#app .sql-exam-studio :is(summary,button,a.button) { -webkit-tap-highlight-color:transparent }
+#app .sql-exam-studio :is(summary,button,a.button):focus-visible {
+  outline:2px solid var(--portal-link);
+  outline-offset:2px;
+}

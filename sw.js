@@ -1,4 +1,4 @@
-const CACHE = "ict200-revision-v5-05";
+const CACHE = "ict200-revision-v5-06";
 const CORE = [
   "./",
   "index.html",
@@ -97,6 +97,7 @@ const PRACTICE = [
   "portal-walkthrough.js",
   "sql-practice-engine.js",
   "sql-practice-sets.js",
+  "sql-exam-sets.js",
   "sql-studio-content.js",
   "sql-studio-core.js",
   "sql-studio-worker.js",

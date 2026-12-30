@@ -30,7 +30,7 @@
       erd=window.ICT200_ERD;
     }
     if(route==="sql"&&!sql) {
-      await load("themepark-sql-data.js");await load("sql-practice-sets.js");
+      await load("themepark-sql-data.js");await load("sql-practice-sets.js");await load("sql-exam-sets.js");
       await load("sql-studio-content.js");await load("sql-studio.js");sql=window.ICT200_SQL_STUDIO;
     }
     if(route==="normalization"&&!normalization) {

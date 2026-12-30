@@ -1,5 +1,5 @@
 /* global importScripts, initSqlJs, ICT200_THEMEPARK_SQL, ICT200_SQL_EXERCISES, ICT200_SQL_CORE */
-importScripts("vendor/sqljs/sql-wasm.js","themepark-sql-data.js","sql-practice-sets.js","sql-studio-content.js","sql-studio-core.js","sql-practice-engine.js");
+importScripts("vendor/sqljs/sql-wasm.js","themepark-sql-data.js","sql-practice-sets.js","sql-exam-sets.js","sql-studio-content.js","sql-studio-core.js","sql-practice-engine.js");
 
 const engine = initSqlJs({locateFile:file=>new URL("vendor/sqljs/"+file,self.location.href).href});
 
@@ -23,7 +23,11 @@ self.onmessage = async ({data}) => {
   if(practice){
     try{
       const task=practice.exercises.find(t=>t.id===data.exercise);
-      self.postMessage({id:data.id,...ICT200_PRACTICE_ENGINE.grade(await engine,practice,task,data.sql,data.check)});
+      const SQL = await engine;
+      const result = data.preview
+        ? {expected:ICT200_PRACTICE_ENGINE.expected(SQL,practice,task)}
+        : ICT200_PRACTICE_ENGINE.grade(SQL,practice,task,data.sql,data.check);
+      self.postMessage({id:data.id,...result});
     }catch(e){self.postMessage({id:data.id,error:String(e.message||e)});}
     return;
   }

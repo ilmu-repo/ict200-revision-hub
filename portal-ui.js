@@ -40,6 +40,7 @@
       {title:"Group project forms and rubric",url:"#assessments/project",sub:"Assessment",terms:"cover page proposal presentation checklist declaration"},
       {title:"Set up MySQL Workbench",url:"#labs/1",sub:"SQL lab guide",terms:"install connection setup"},
       {title:"SQL Studio",url:"#sql",sub:"Practice",terms:"select DDL DML lab test group by query"},
+      {title:"Sports Day · December 2018",url:"#sql/dec2018-sports",sub:"SQL Studio · Past exam",terms:"SQL exam past paper question 6 DB2 coach player team result grid"},
       {title:"Sheep Farm",url:"#sql/sheep-farm",sub:"SQL Studio",terms:"SQL farm stock practice paper query"},
       {title:"Equipment Hire",url:"#sql/equipment-hire",sub:"SQL Studio",terms:"SQL practice paper query"},
       {title:"Community Recycling",url:"#sql/community-recycling",sub:"SQL Studio",terms:"SQL practice paper query"},
@@ -582,7 +583,7 @@
     for(const item of [
       ["ERD & EERD","Place attributes, keys and relationship symbols.","#erd","diagram"],
       ["Normalization","Find the key, reach 3NF and draw the ERD.","#normalize","layers"],
-      ["SQL Studio","Write queries using THEMEPARKDB and practice sets.","#sql","sql"]
+      ["SQL Studio","Write and check queries from past exams and practice sets.","#sql","sql"]
     ])studios.append(shortcut(...item));
     const study=el("div",null,"portal-grid portal-study-grid");
     for(const item of [
