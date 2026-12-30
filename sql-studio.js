@@ -137,15 +137,14 @@
     let current=tasks.find(task=>task.id===state.active) || tasks.find(task=>task.id===state.last?.[set]) || tasks[0];
     let worker = null, request = 0, timer = null, running = false;
     const section = element("section","card card-pad sql-studio");
-    const heading = element("h2",null,guided?dataset.name+" · Guided practice":"THEMEPARKDB SQL Studio");
-    const menu=element("nav","sql-set-nav");
-    menu.setAttribute("aria-label","SQL practice sets");
-    for(const [id,label] of [["themepark","THEMEPARKDB skills"],...Object.entries(sets).map(([k,v])=>[k,v.name])]){
-      const link=element("a",null,label);
-      link.href="#sql/"+id;
-      if(id===set) link.setAttribute("aria-current","page");
-      menu.append(link);
-    }
+    const heading = element("h2",null,guided?dataset.name:"THEMEPARKDB SQL Studio");
+    const menu=element("label","sql-set-choice","Practice set");
+    const setPicker=element("select","portal-picker");
+    setPicker.setAttribute("aria-label","SQL practice set");
+    for(const [id,label] of [["themepark","THEMEPARKDB skills"],...Object.entries(sets).map(([k,v])=>[k,v.name])])setPicker.add(new Option(label,id));
+    setPicker.value=set;
+    setPicker.onchange=()=>{location.hash="#sql/"+setPicker.value;};
+    menu.append(setPicker);
     const status = element("p","sql-studio-progress");
     const options = element("select","sql-exercise-select");
     const selectLabel = element("label","sql-select-label","Practice exercise");
@@ -192,19 +191,25 @@
       references.append(disclosure("View Crow’s Foot ERD",diagram,full));
     }
     let tableReference;
-    const questionArea=element("div",guided?"sql-guided-question":null);
-    questionArea.append(task,references);
+    const questionArea=element("div","sql-pane-question");
+    const situation=guided?dataset.scenario+" Each run starts with fresh sample rows. Compare written explanations with the worked PDF.":
+      "Practise with a browser copy of the Week 1 lab data. Use MySQL Workbench for lab setup and data changes.";
+    const reference=disclosure("Scenario and database reference",element("p","muted",situation),references);
+    questionArea.append(task,reference);
     const support=element("div","sql-guidance");
-    section.append(menu,heading,element("p","muted",guided?
-      dataset.scenario+" Each run starts with fresh sample rows. Check answer tests your SQL. For written justifications, compare your explanation with the worked PDF.":
-      "Practise SELECT on a browser copy of the Week 1 lab data. Use MySQL Workbench for lab setup and data changes."),
-      status,selectLabel,questionArea,editorLabel,controls,actionLabel,action,feedback,results,support);
+    const editorPane=element("div","sql-pane-editor");
+    editorPane.append(editorLabel,controls,actionLabel,action,feedback);
+    const work=element("div","portal-sql-work");
+    work.append(questionArea,editorPane);
+    const selectors=element("div","portal-sql-selectors");
+    selectors.append(menu,selectLabel);
+    section.append(heading,selectors,status,work,results,support);
     if(guided){
       const downloads=element("div","sql-downloads");
       for(const [file,label] of [["questions","Download questions (PDF)"],["answers","Download worked answers (PDF)"]]){
         const a=element("a",null,label);a.href="sql-papers/"+set+"-"+file+".pdf";a.download="";downloads.append(a);
       }
-      heading.after(downloads);
+      section.append(disclosure("Download the practice PDFs",downloads));
     }
     parent.append(section);
 
@@ -239,8 +244,7 @@
       title.textContent=guided?"("+exercise.part+") "+exercise.title+" · "+exercise.marks+" marks":exercise.title;
       prompt.textContent=exercise.prompt;
       conditions.replaceChildren();
-      if(exercise.kind==="CREATE")conditions.append(element("p",null,"Open View Crow’s Foot ERD to see the required keys."));
-      if(exercise.reference)conditions.append(grid({columns:exercise.reference[0],rows:exercise.reference[1]},"Given information"));
+      if(exercise.reference)conditions.append(disclosure("Given information",grid({columns:exercise.reference[0],rows:exercise.reference[1]},"Given information")));
       support.replaceChildren();
       if(guided) support.append(disclosure("Show a hint",element("p",null,exercise.hint)),
         disclosure("Show worked answer",workedQuery(exercise.sql),element("p",null,exercise.explanation)));

@@ -88,23 +88,23 @@
     let selected="",hints=true;try{hints=window.ICT200_STORE.getItem("ict200.erd.colourHints")==="on";}catch{}
     state.responses ||= {};
     const checks=c.checks || [];
-    const ruleForm=checks.length?'<section class="arc-rules"><h2>'+(c.reading?'Answer the exam question':'Check the business rules')+'</h2>'+checks.map(([question,...choices],i)=>
+    const ruleForm=checks.length?'<details class="arc-rules" '+(c.reading?'open':' ')+'><summary>'+(c.reading?'Answer the exam question':'Check the business rules')+'</summary>'+checks.map(([question,...choices],i)=>
       '<fieldset><legend>'+esc(question)+'</legend>'+choices.slice().sort((a,b)=>a.localeCompare(b)).map(choice=>
         '<label><input type="radio" name="rule-'+i+'" data-rule="'+i+'" value="'+esc(choice)+'" '+(state.responses[i]===choice?'checked':'')+'> '+esc(choice)+'</label>').join("")+'<small aria-live="polite"></small></fieldset>').join("")+
-      '<button type="button" class="button secondary arc-check-rules">Check answers</button><p role="status" class="arc-rule-status"></p></section>':'';
+      '<button type="button" class="button secondary arc-check-rules">Check answers</button><p role="status" class="arc-rule-status"></p></details>':'';
     const decisions=Object.values(c.rules || {});
     const assumptions=decisions.length?'<details class="arc-guidance"><summary>Worked-model assumptions and guidance</summary>'+list(decisions.map(s=>marked(s,c)))+'</details>':'';
     const hintSwitch='<label class="erd-hint-switch"><input type="checkbox" class="arc-toggle"> Colour hints</label>';
-    root.innerHTML=(c.reading?hintSwitch:'')+'<h1 class="erd-title">'+esc(c.title)+'</h1>'+paper(c,true)+ruleForm+assumptions+
+    root.innerHTML=(c.reading?hintSwitch:'')+'<h1 class="erd-title">'+esc(c.title)+'</h1>'+paper(c,false,false)+ruleForm+assumptions+
       (c.reading?'<details class="arc-extension"><summary>Optional diagram practice</summary>':'')+
-      '<p class="muted">Choose a tile group. Drag a tile to an outlined space, or select a tile and then its target. Check each group as you build the diagram.</p>'+
+      '<details class="erd-short-help"><summary>How to use the tiles</summary><p>Drag a tile to an outlined space, or select a tile and then its target. Check each group as you build the diagram.</p></details>'+
       '<div class="erd-workbench erd-individual arc-workbench"><div class="erd-drag-area">'+
       '<section class="erd-palette"><div class="erd-bank-heading"><h4>Tiles</h4>'+(c.reading?'':hintSwitch)+'</div>'+
       '<label class="erd-group-label">Tile group <select class="arc-stage erd-group-select"></select></label>'+
       '<input type="search" class="erd-attribute-search" aria-label="Find an attribute" placeholder="Find an attribute" hidden>'+
       '<div class="arc-bank erd-tiles" aria-label="Answer tiles"></div><p class="erd-no-matches" hidden>No matching attributes.</p>'+
       '<button type="button" class="button secondary arc-jump">Go to a matching target</button></section>'+
-      '<div class="erd-board arc-board"></div></div><div class="button-row"><button type="button" class="button arc-check">Check stage</button> '+
+      '<div class="erd-board arc-board"></div></div><div class="button-row portal-erd-actions"><button type="button" class="button arc-check">Check stage</button> '+
       '<button type="button" class="button secondary arc-check-all">Check my diagram</button> '+
       '<button type="button" class="button secondary arc-clear">Clear stage</button></div><p role="status" class="arc-status"></p></div>'+
       (c.reading?'</details>':'')+'<a class="button secondary" href="erd-walkthrough.html#'+c.id+'">View step-by-step worked answer</a>';
@@ -288,7 +288,7 @@
     find(".arc-clear").onclick=()=>{for(const [id,s] of Object.entries(slots))if(s.kind===state.kind)delete state.placed[id];selected="";paint();status.textContent="Stage cleared.";};
     find(".arc-check-all").onclick=()=>{
       const ids=Object.keys(slots), missing=ids.filter(id=>!correct(id));
-      if(!missing.length){status.textContent=finish()?"All stages complete. Your diagram matches the worked model.":"Diagram complete. Check the business rules above.";return;}
+      if(!missing.length){if(ruleScore()<checks.length)find(".arc-rules").open=true;status.textContent=finish()?"All stages complete. Your diagram matches the worked model.":"Diagram complete. Check the business rules above.";return;}
       menu.value=slots[missing[0]].kind;menu.onchange();
       find(".arc-check").click();
       const feedback=status.textContent;

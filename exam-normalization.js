@@ -43,7 +43,9 @@
       out.replaceChildren(P.title(n.title,n.term+" · Normalization",P.link("← Normalization cases","#normalize")));
       const question=P.group("Business rules",n.rule);
       question.append(P.el("p","Fields in the flat report"),P.el("p",n.columns.join(" · "),"portal-muted"),P.link("Original report location","#exams/"+id));
-      out.append(question);
+      const report=P.el("details",null,"portal-disclosure");
+      report.append(P.el("summary","Business rules and report fields"),question);
+      out.append(report);
       const view=P.strip(P.button("Practise",()=>{draft.view="practise";save();paint();}),P.button("Worked answer",()=>{draft.view="worked";save();paint();}));
       view.querySelectorAll("button")[draft.view==="practise"?0:1].setAttribute("aria-pressed","true");
       const select=P.el("select");select.setAttribute("aria-label","Normalization step");

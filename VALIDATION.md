@@ -1,5 +1,11 @@
 # Portal validation
 
+## Chapter-based layout update
+
+- Moved the landing route from teaching weeks to chapter notes. Older week links lead to the relevant chapter. UFUTURE holds original slides, schedules and official notices.
+- Checked the chapter picker, one-question practice view, exam part filter, full question disclosure and SQL editor at 1366, 390 and 320 CSS pixels. The ERD board and SQL editor begin in the initial viewport at those sizes.
+- Kept the instructor and student pilot separate from the browser checks.
+
 ## Content review
 
 - Checked the 37 student resources against the lab and project packages. The reset script appears under recovery help. The organisation letter with contact details stays in the course area.

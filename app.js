@@ -51,6 +51,17 @@
     const frame=document.createElement("iframe");
     frame.className="portal-answer-frame";frame.title="Worked answer for "+spec.title;
     frame.src="erd-walkthrough.html?embedded=1#"+id+"/"+step;
+    frame.addEventListener("load",()=>{
+      const doc=frame.contentDocument;
+      const contents=doc?.querySelector("main");
+      if(!contents)return;
+      const resize=()=>{
+        if(!frame.isConnected){observer.disconnect();return;}
+        frame.style.height=Math.ceil(contents.getBoundingClientRect().height+16)+"px";
+      };
+      const observer=new ResizeObserver(resize);
+      observer.observe(contents);resize();
+    });
     app.append(frame,portal.link("Open worked answer in full page","erd-walkthrough.html#"+id+"/"+step));
     return true;
   }
@@ -125,13 +136,25 @@
     reset.addEventListener("click",()=>{if(window.confirm("Clear this browser's ICT200 progress and saved work?")){state.correct={};state.viewed={};normalization.clearSaved();sql.clearSaved();saveState();render();}});
     app.append(reset);
   }
-  function renderChapter(ch) {
+  function renderChapter(ch, view) {
     heading(app,ch.kicker,ch.title,ch.summary);
-    const learn=card("card-pad"); learn.append(el("h2",null,"What to remember"));
-    const ul=el("ul","learn-list");ch.focus.forEach(point=>ul.append(el("li",null,point)));learn.append(ul);app.append(learn);
-    const strip=el("div","note-strip");strip.append(el("strong",null,"Study boundary: "),document.createTextNode("Use your ICT200 lecture notes first. The supplied textbook supports the same topic; this short hub does not replace either source."));app.append(strip);
-    const split=el("div","split");
-    const flashPanel=card("card-pad"), quizSummary=card("card-pad");flashPanel.append(el("h2",null,"Flashcards"));
+    const strip=el("div","note-strip");strip.append(el("strong",null,"Study boundary: "),document.createTextNode("Use your ICT200 lecture notes first. The supplied textbook supports the same topic; this short hub does not replace either source."));
+    const flashPanel=card("card-pad"),quizPanel=el("section","chapter-quiz");
+    const notes=el("section","chapter-notes");
+    notes.append(portal.noteTopics(ch.id),strip,portal.official("the original "+ch.kicker+" lecture slides"));
+    const panels={notes,flashcards:flashPanel,questions:quizPanel};
+    const names={notes:"Lecture notes",flashcards:"Flashcards",questions:"Practice questions"};
+    const toolbar=el("div","portal-actions chapter-views");
+    const buttonMap={};
+    function showView(key) {
+      for(const [name,panel] of Object.entries(panels)){
+        panel.hidden=name!==key;buttonMap[name].setAttribute("aria-pressed",String(name===key));
+      }
+    }
+    for(const [key,label] of Object.entries(names)){
+      const b=button(label,"button secondary");b.onclick=()=>showView(key);buttonMap[key]=b;toolbar.append(b);
+    }
+    app.append(toolbar,notes,flashPanel,quizPanel);
     const cardArea=el("div");flashPanel.append(cardArea);
     flash[ch.id] ||= {index:0,flipped:false};
     function paintFlash() {
@@ -144,12 +167,29 @@
       prev.addEventListener("click",()=>{f.index--;f.flipped=false;paintFlash();});next.addEventListener("click",()=>{f.index++;f.flipped=false;paintFlash();});
       controls.append(prev,el("span",null,`${f.index+1} of ${ch.cards.length}`),next);cardArea.append(controls);
     }
-    paintFlash();quizSummary.append(el("h2",null,"Quick check"),el("p","muted","Try the questions. You can retry whenever you like; only correct answers count toward progress."));
-    quizSummary.append(el("div","progress-big",`${questionCount(ch)}/${ch.questions.length}`));
-    split.append(flashPanel,quizSummary);app.append(split);
-    const qhead=el("div","section-head");qhead.append(el("h2",null,"Practice questions"));app.append(qhead);
-    ch.questions.forEach((q,i)=>app.append(renderQuestion(q,`${ch.id}:q${i}`,i+1)));
-    const back=el("div","button-row");const a=el("a","button secondary","← All chapters");a.href="#home";back.append(a);app.append(back);
+    paintFlash();
+    const store=window.ICT200_STORE;
+    const progress=el("span","chapter-progress");
+    const picker=el("select","chapter-picker");picker.setAttribute("aria-label","Practice question");
+    ch.questions.forEach((_,i)=>picker.add(new Option("Question "+(i+1),String(i))));
+    const stored=Number(store.getItem("ict200-chapter-question-"+ch.id));
+    let active=Number.isInteger(stored)&&stored>=0&&stored<ch.questions.length?stored:0;
+    const quick=el("div","chapter-question-host");
+    const previous=button("Previous question","button secondary");
+    const next=button("Next question","button secondary");
+    function question(){
+      picker.value=String(active);previous.disabled=active===0;next.disabled=active===ch.questions.length-1;
+      progress.textContent=questionCount(ch)+" of "+ch.questions.length+" correct";
+      store.setItem("ict200-chapter-question-"+ch.id,String(active));
+      quick.replaceChildren(renderQuestion(ch.questions[active],ch.id+":q"+active,active+1));
+    }
+    previous.onclick=()=>{active--;question();};
+    next.onclick=()=>{active++;question();};
+    picker.onchange=()=>{active=Number(picker.value);question();};
+    quizPanel.append(portal.strip(picker,progress),quick,portal.strip(previous,next));
+    quizPanel.addEventListener("click",()=>{progress.textContent=questionCount(ch)+" of "+ch.questions.length+" correct";});
+    quizPanel.addEventListener("keydown",()=>{queueMicrotask(()=>{progress.textContent=questionCount(ch)+" of "+ch.questions.length+" correct";});});
+    question();showView(view==="questions"||view==="flashcards"?view:"notes");
   }
   function normalizeAnswer(value) {return String(value).toLowerCase().normalize("NFKC").replace(/[^a-z0-9]+/g," ").trim();}
   function renderQuestion(q,id,number) {
@@ -177,7 +217,8 @@
     return outer;
   }
   function renderModule(m,exerciseId){
-    if(m.id!=="erd") heading(app,"Practice studio",m.title,m.summary);
+    if(m.id==="sql") app.append(el("h1","sr-only","SQL practice"));
+    else if(m.id!=="erd") heading(app,"Practice studio",m.title,m.summary);
     if(m.id==="sql"){
       disposeSql=sql.mount(app,{
         setId:window.ICT200_SQL_SETS[exerciseId]||exerciseId==="themepark"?exerciseId:null,
@@ -288,8 +329,8 @@
     document.querySelectorAll("[data-route]").forEach(a=>{if(a.dataset.route===route)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");});
     const ch=DATA.chapters.find(c=>c.id===route),module=DATA.modules.find(m=>m.id===route);
     if(ch) {
-      renderChapter(ch);
-      app.prepend(portal.strip(portal.link("← Course","#course/chapters"),...(ch.id==="ch4"?[portal.link("Chapter 4-2 · Extended ERD","#ch4/extended")]:[])));
+      renderChapter(ch,exerciseID);
+      app.prepend(portal.strip(portal.link("← All lecture notes","#course"),...(ch.id==="ch4"?[portal.link("Chapter 4-2 · Extended ERD","#ch4/extended")]:[])));
     } else if(module) {
       if(!exercise||!erdView(exercise.id,view,exercise))renderModule(module,sqlSet||exercise?.id);
       if(exercise && view!=="answer")portal.remember("erd/"+exercise.id,exercise.title);
@@ -299,7 +340,10 @@
     } else {app.append(portal.title("Page unavailable","Choose an ICT200 section to continue."),portal.link("Return to Home","#home","button"));}
 
     document.title=`${exercise?exercise.title:ch?ch.title:module?module.title:"Revision hub"} · ICT200`;
-    if(route==="erd") document.getElementById("main").focus({preventScroll:true});
+    if(route==="erd"){
+      const h=app.querySelector("h1");
+      if(h){h.tabIndex=-1;h.focus({preventScroll:true});}
+    }
     window.scrollTo({top:0,behavior:"auto"});
   }
   const legacyUrl=new URL(location.href);

@@ -319,10 +319,16 @@
     const workspace = el("div", "erd-workspace");
     parent.append(container);
     if (!question) {
+      container.classList.add("portal-erd-library");
       container.append(el("h1","erd-library-title","ERD Studio question library"));
       container.append(link("Worked-answer question library","erd-walkthrough.html"));
-      for (const section of new Set(questions.map(q=>q.section))) {
-        const collection=el("section","erd-collection");
+      const sections=[...new Set(questions.map(q=>q.section))];
+      const select=el("select","portal-picker");
+      select.setAttribute("aria-label","ERD question collection");
+      sections.forEach((section,i)=>select.add(new Option(section,i)));
+      const collection=el("section","erd-collection");
+      function paintCollection() {
+        const section=sections[Number(select.value)];
         const list=el("ul");
         for (const q of questions.filter(item=>item.section===section)) {
           const entry=el("li");
@@ -332,11 +338,18 @@
           entry.append(anchor);
           list.append(entry);
         }
-        collection.append(el("h2",null,section),list);
-        container.append(collection);
+        collection.replaceChildren(list);
       }
+      select.value=String(Math.max(0,sections.indexOf(window.ICT200_STORE.getItem("ict200-erd-collection"))));
+      select.onchange=()=>{
+        window.ICT200_STORE.setItem("ict200-erd-collection",sections[Number(select.value)]);
+        paintCollection();
+      };
+      container.append(select,collection);
+      paintCollection();
       return;
     }
+    container.classList.add("portal-erd-activity");
     const index=questions.indexOf(question);
     const navigation=el("nav","erd-question-nav");
     navigation.setAttribute("aria-label","Question navigation");
@@ -384,11 +397,10 @@
       let updateBranchLabels = () => {};
 
       workspace.replaceChildren();
-      const title = el(question.parts.length>1?"h2":"h1", "erd-title", exercise.title);
+      const title = el(question.parts.length>1?"h2":"h1", "erd-title", question.parts.length===1?question.title:exercise.title);
       const mixed = exercise.type === "mixed";
-      const scenario = el(mixed ? "details" : "div", "erd-scenario");
-      if (mixed) scenario.open = true;
-      if (mixed) scenario.append(el("summary",null,"Read the full exam question and practice assumptions"));
+      const scenario = el("details", "erd-scenario");
+      scenario.append(el("summary",null,"Read the full question"));
       exercise.scenario.forEach(paragraph => scenario.append(el("p", null, paragraph)));
       exercise.questions.forEach(paragraph=>scenario.append(el("p","erd-task",paragraph)));
       if (exercise.assumptions) { const ref=el("details");ref.append(el("summary",null,"Model assumptions"),el("p",null,exercise.assumptions));scenario.append(ref); }
@@ -444,6 +456,7 @@
       feedback.hidden = true;
       const scoreAnnouncement = el("span","erd-sr-only");
       scoreAnnouncement.setAttribute("role","status");
+      controls.classList.add("portal-erd-actions");
       controls.append(check, reset);
       const workbench = el("div","erd-workbench erd-individual");
       workbench.dataset.hints = colourHints ? "on" : "off";
@@ -457,7 +470,9 @@
       workbench.append(dragArea,controls,scoreAnnouncement,feedback);
       const walkthrough = el("a", "button secondary", "View step-by-step worked answer");
       walkthrough.href = "erd-walkthrough.html#"+exercise.id;
-      workspace.append(title, scenario, walkthrough, instructions, workbench);
+      const taskHelp=el("details","erd-short-help");
+      taskHelp.append(el("summary",null,"How to use the tiles"),instructions,walkthrough);
+      workspace.append(title,scenario,taskHelp,workbench);
 
       function tileLabel(tile) {
         return tile.label;

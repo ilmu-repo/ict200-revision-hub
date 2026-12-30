@@ -1,8 +1,8 @@
 # ICT200 Revision Hub
 
-The course portal brings together weekly materials, quizzes, flashcards, practice and the exam index. GitHub Pages serves the root of `main`. Preview over HTTP to use the SQL worker and offline tools.
+The revision hub brings together chapter notes, quizzes, flashcards, practice and the exam index. The current teaching schedule stays in UFUTURE. GitHub Pages serves the root of `main`. Preview over HTTP to use the SQL worker and offline tools.
 
-- `portal-course.js` maps teaching weeks to lectures, labs and project tasks.
+- `portal-lecture-notes.js` contains the chapter topics, explanations and worked examples. Students can find SQL guides and scripts by lab activity.
 - `portal-catalog.js` lists student files, cleared ERD cases and reviewed normalization cases.
 - The original chapter and studio links are still supported. Direct worked-answer links can include a solution step.
 - SQL Studio uses a browser practice database. Validate new solutions and expected grids in MySQL Workbench.

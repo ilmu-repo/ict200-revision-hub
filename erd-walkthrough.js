@@ -305,7 +305,7 @@
     document.title=question.title+" · ICT200 worked answers";
     document.body.classList.toggle("printing-exam",ex.type==="mixed");
     const index=Math.max(0,Math.min(lesson.steps.length-1,(Number.parseInt(num,10)||1)-1));
-    const open=root.dataset.case!==ex.id||root.querySelector("details")?.open||!num;
+    const open=root.dataset.case===ex.id && Boolean(root.querySelector(".source-paper,.question-original")?.open);
     root.dataset.case=ex.id;
     const parts=question.parts.length>1?'<nav class="parts" aria-label="Question parts">'+question.parts.map((p,i)=>
       '<a href="#'+p+'" '+(p===id?'aria-current="page"':'')+'>Part ('+String.fromCharCode(97+i)+') · '+esc(lessons[p].title.split(" · ")[1])+'</a>').join("")+'</nav>':"";
@@ -352,7 +352,7 @@
   function focusStep(){
     const heading=document.querySelector("#lesson .step h3");
     heading.focus({preventScroll:true});
-    heading.closest(".step").scrollIntoView({block:"start"});
+    if(!document.body.classList.contains("portal-embedded")) heading.closest(".step").scrollIntoView({block:"start"});
   }
   window.addEventListener("hashchange",()=>{
     show();
