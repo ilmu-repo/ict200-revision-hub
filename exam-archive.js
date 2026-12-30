@@ -35,8 +35,8 @@
     "Completeness":"Can this supertype have a record in neither subtype?",
     "Subtype value":"Match the discriminator value to this branch."
   };
-  let fixedLayout=true;
-  try{fixedLayout=window.ICT200_STORE.getItem("ict200.erd.fixedLayout")!=="off";}catch{}
+  let fixedLayout=false;
+  try{fixedLayout=window.ICT200_STORE.getItem("ict200.erd.fixedLayout")==="on";}catch{}
   const svgCache=new Map();
   function growingDiagram(c,index){
     const cacheKey=c.id+"/"+index;
@@ -131,6 +131,7 @@
       (c.reading?'</details>':'')+'</div></div>';
     const find=s=>root.querySelector(s),status=find(".arc-status"),menu=find(".arc-stage"),bank=find(".arc-bank"),board=find(".arc-board");
     const feedback=find(".arc-feedback"),jump=find(".arc-jump");
+    window.ICT200_V5.erdWorkspace(find(".erd-study-grid"),find(".source-paper"),find(".arc-workbench"));
     const checked = new Set();
     const missed=()=>window.ICT200_PORTAL?.miss("erd/"+c.id,c.title);
     const ruleScore=()=>checks.filter((q,i)=>state.responses[i]===q[1]).length;
@@ -243,6 +244,7 @@
       tip.textContent=(state.placed[id] && state.placed[id]!=="—"?"Review your tile. ":"This target is empty. ")+
         (endTips[c.id+":"+id] || stageAdvice[slots[id].kind]);
       feedback.append(tip,target);
+      window.ICT200_V5.scrollToFeedback(feedback);
     }
     function markTarget(node,id){
       const result=checked.has(id)?correct(id)?"correct":"revise":"";
@@ -376,10 +378,12 @@
         for(const edge of wrap.querySelectorAll("g.edge[data-relation]")){
           const index=edge.dataset.relation;
           if(k!=="Cardinality" && [0,1].every(end=>correct("end"+index+"_"+end)))continue;
-          edge.querySelectorAll("polygon,ellipse,polyline").forEach(n=>n.style.visibility="hidden");
+          edge.querySelectorAll("polygon,ellipse,polyline,[data-erd-end]").forEach(n=>n.style.visibility="hidden");
           const path=edge.querySelector("path"),ns="http://www.w3.org/2000/svg";
           for(const end of [0,1]){
-            const point=path.getPointAtLength(end?path.getTotalLength():0),id="end"+edge.dataset.relation+"_"+end;
+            const length=path.getTotalLength();
+            const offset=edge.querySelector("[data-erd-end]")?Math.min(length/3,12):0;
+            const point=path.getPointAtLength(end?length-offset:offset),id="end"+edge.dataset.relation+"_"+end;
             const g=document.createElementNS(ns,"g"),rect=document.createElementNS(ns,"rect"),text=document.createElementNS(ns,"text");
             g.setAttribute("transform","translate("+point.x+" "+point.y+")");rect.setAttribute("x","-12");rect.setAttribute("y","-7");rect.setAttribute("width","24");rect.setAttribute("height","14");rect.setAttribute("rx","3");rect.setAttribute("fill","#f6fbff");rect.setAttribute("stroke","#35718d");
             text.setAttribute("text-anchor","middle");text.setAttribute("y","3");text.setAttribute("font-size","9");

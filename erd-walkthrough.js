@@ -273,9 +273,23 @@
     return "#"+id+"/"+window.ICT200_ERD.savedStep(id);
   }
   function showLibrary() {
-    document.querySelector("#collections").innerHTML=[...new Set(questions.map(q=>q.section))].map(section=>
+    const collections=document.querySelector("#collections");
+    const sections=[...new Set(questions.map(q=>q.section))];
+    const picker=document.createElement("select");
+    picker.setAttribute("aria-label","ERD question collection");
+    sections.forEach(section=>picker.add(new Option(section,section)));
+    const saved=window.ICT200_STORE.getItem("ict200-erd-collection");
+    picker.value=sections.includes(saved)?saved:sections[0];
+    const list=document.createElement("div");
+    const paint=()=>{list.innerHTML=[picker.value].map(section=>
       '<section class="collection"><h2>'+esc(section)+'</h2><ul>'+questions.filter(q=>q.section===section).map(q=>
-        '<li><a href="'+workedLink(q.parts[0])+'"><span><small>'+esc(q.source)+'</small><strong>'+esc(q.title)+'</strong><span>'+esc(q.topics)+'</span></span><b aria-hidden="true">→</b></a></li>').join("")+'</ul></section>').join("");
+        '<li><a href="'+workedLink(q.parts[0])+'"><span><small>'+esc(q.source)+'</small><strong>'+esc(q.title)+'</strong><span>'+esc(q.topics)+'</span></span><b aria-hidden="true">→</b></a></li>').join("")+'</ul></section>').join("");};
+    picker.onchange=()=>{
+      window.ICT200_STORE.setItem("ict200-erd-collection",picker.value);
+      paint();
+    };
+    collections.replaceChildren(picker,list);
+    paint();
   }
   function questionNav(q){
     const i=questions.indexOf(q);
@@ -371,6 +385,7 @@
       goToStep(id+"/"+event.target.value);
     };
     if(ex.archive)window.ICT200_ARCHIVE.bindStepView(root,show);
+    window.ICT200_V5.diagramTools(root);
     for(const [key,change] of [["prev",-1],["next",1]]){
       const b=document.getElementById(key); b.disabled=index+change<0||index+change>=lesson.steps.length;
       b.onclick=()=>goToStep(ex.id+"/"+(index+1+change));

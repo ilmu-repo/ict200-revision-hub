@@ -1,4 +1,4 @@
-const CACHE = "ict200-revision-v4-1-01";
+const CACHE = "ict200-revision-v5-01";
 const CORE = [
   "./",
   "index.html",
@@ -27,6 +27,11 @@ const CORE = [
   "paper-index.css",
   "erd-v41.css",
   "portal-v41.css",
+  "portal-v5.css",
+  "portal-v5.js",
+  "assets/database.svg",
+  "assets/Jakarta.ttf",
+  "assets/Plex.ttf",
   "erd-walkthrough.css"
 ];
 const PRACTICE = [

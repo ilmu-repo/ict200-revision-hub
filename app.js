@@ -45,12 +45,13 @@
   function erdView(id,view,spec,explicitStep,adapted=false) {
     const library=el("nav","portal-erd-tabs");
     library.setAttribute("aria-label","Exercise views");
-    const back=portal.link("← Question list","#erd");
+    const back=portal.link("← Question list","#erd","portal-erd-back");
     const practise=portal.link("Practise","","button secondary");
     const worked=portal.link("Worked answer","","button secondary");
     function links(caseId,step) {
       const metadata=window.ICT200_CATALOG.exams.find(item=>item.id===caseId);
-      back.href=metadata?"#exams/"+metadata.code:"#erd";
+      const libraryOrigin=store.read("ict200-erd-library-origin",{});
+      back.href=libraryOrigin[caseId]?"#erd":metadata?"#exams/"+metadata.code:"#erd";
       practise.href="#erd/"+caseId;
       worked.href="#erd/"+caseId+"/answer/"+step;
     }
@@ -204,8 +205,8 @@
     };
     app.classList.add("portal-chapter");
     const back=portal.link("← Lecture notes","#course","portal-back");
-    const sibling=key==="ch4"?portal.link("Chapter 4-2","#ch4/extended","portal-back"):
-      extended?portal.link("Chapter 4-1","#ch4","portal-back"):null;
+    const sibling=key==="ch4"?portal.link("Chapter 4-2","#ch4/extended/notes","portal-back"):
+      extended?portal.link("Chapter 4-1","#ch4/notes","portal-back"):null;
     const trail=portal.strip(back,...(sibling?[sibling]:[]));
     app.append(portal.title(chapter+" · "+label,"",trail));
     const toolbar=el("nav","portal-actions chapter-views");
@@ -286,6 +287,7 @@
     items.forEach((_,i)=>picker.add(new Option("Question "+(i+1),String(i+1))));
     picker.value=String(active+1);
     picker.addEventListener("change",()=>{location.hash=route+"/"+picker.value;});
+    label.className="portal-question-picker";
     label.append(picker);
     controls.append(label,status);
     showCount();
@@ -301,7 +303,7 @@
   function renderQuestion(q,id,number,route,alternate,legacy,onCheck) {
     const outer=el("section","portal-card quiz-card");
     outer.append(el("span","question-type",q.type==="mcq"?"Choose one":q.type==="tf"?"True or false":"Fill in the blank"));
-    const question=el("h2",null,number+". "+q.prompt);
+    const question=el("h2",null,q.prompt);
     question.id="portal-question-prompt";
     outer.append(question);
     const inputs=[];
@@ -490,6 +492,12 @@
       app.querySelector("h1,h2")?.focus({preventScroll:true});
     }
   }
+  app.addEventListener("click",event=>{
+    const anchor=event.target.closest('a[href^="#erd/"]');
+    if(!anchor || document.body.dataset.portalSection!=="exams")return;
+    const id=anchor.hash.split("/")[1];
+    store.update("ict200-erd-library-origin",{},state=>{delete state[id];});
+  });
   async function render(){
     const token=++generation;
     disposeSql?.();

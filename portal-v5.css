@@ -1,0 +1,200 @@
+@font-face{font-family:Jakarta;src:url("assets/Jakarta.ttf") format("truetype");font-weight:200 800;font-display:swap}
+@font-face{font-family:Plex;src:url("assets/Plex.ttf") format("truetype");font-weight:500;font-display:swap}
+:root{
+  --erd-hub-height:4rem;
+  --v5-face:Jakarta,system-ui,sans-serif;
+  --v5-action:#5044cb;
+  --v5-success:#006952;
+}
+:root:not([data-look]),:root[data-look="classic"]{
+  --portal-bg:#f3f5fb;
+  --portal-panel:#fff;
+  --portal-ink:#142241;
+  --portal-muted:#4d5c76;
+  --portal-link:#473ab9;
+  --portal-accent:#5044cb;
+  --portal-line:#dce2ef;
+  --portal-control:#7786a3;
+  --portal-soft:#efedff;
+  --portal-nav:#fff;
+}
+:root[data-look="night"]{--portal-accent:#c7c0ff;--portal-on-accent:#211743;--v5-success:#9be4cd}
+body,button,select,input,textarea{font-family:var(--v5-face)}
+body h1,body h2,body h3,#lesson h1,#lesson h3{font-family:var(--v5-face);line-height:1.22;letter-spacing:-.035em}
+body h1,body h2,#lesson h1{font-weight:760}
+body .portal-title h1{font-size:clamp(1.58rem,3vw,2.35rem)}
+html[data-look] .erd-hub-nav.portal-bar{
+  padding-inline:max(1rem,calc((100vw - 77rem)/2));
+  background:var(--portal-panel);
+  color:var(--portal-ink);
+  border-bottom:1px solid var(--portal-line);
+  box-shadow:none;
+  justify-content:space-between;
+}
+html[data-look] .portal-bar :is(a,button){
+  color:var(--portal-ink);
+  font-family:var(--v5-face);
+  font-weight:690;
+  min-height:44px;
+}
+html[data-look] .portal-bar :is(a,button):hover,html[data-look] .portal-bar [aria-current]{
+  background:var(--portal-soft);color:var(--portal-link);box-shadow:none;
+}
+html[data-look] .portal-bar :focus-visible{outline:2px solid var(--portal-focus)}
+.portal-bar .portal-utility{margin-inline-start:0}
+.portal-bar .portal-utility a[href$="#search"]{display:none}
+.portal-bar .portal-mobile-destinations{background:var(--portal-panel);border-color:var(--portal-line)}
+.portal-bar .portal-brand{gap:.62rem}
+.portal-brand small{display:block;font-size:.65rem;line-height:1.35;font-weight:620;letter-spacing:0;color:var(--portal-muted)}
+.portal-logo{
+  width:2.1rem;height:2.1rem;position:relative;
+  background:linear-gradient(130deg,#5044cb 0 44%,#695ce5 45% 63%,#8377f1 64%);
+  clip-path:polygon(0 12%,45% 32%,45% 98%,0 78%,0 24%,45% 44%,45% 37%,0 17%,0 48%,45% 68%,45% 61%,0 41%,0 12%,55% 32%,100% 5%,100% 32%,55% 57%,55% 64%,100% 38%,100% 63%,55% 90%,55% 97%,100% 71%,100% 77%,55% 100%,55% 32%);
+}
+.portal-dock{display:none}
+.portal-home-title{
+  position:relative;overflow:hidden;border-radius:1.28rem;padding:1.85rem 2rem;
+  background: url("assets/database.svg") right 1.2rem center / min(43%,29rem) auto no-repeat,
+    linear-gradient(102deg,#18234e,#383394 73%,#493ca7);
+}
+body #app .portal-home-title h1{margin:0;color:white;font-size:clamp(1.5rem,4.2vw,2.7rem);max-width:18ch;line-height:1.13;letter-spacing:-.045em}
+.portal-home-search{display:flex;gap:.45rem;margin-top:1.2rem;max-width:31rem}
+.portal-home-search input{flex:1;min-width:0;padding:.58rem .75rem;border:1px solid #dce2ef;border-radius:.7rem;background:#fff;color:#172341;min-height:44px}
+.portal-home-search .button{background:#fff;color:#473ab9;border-color:transparent}
+#app .portal-feature{background:var(--portal-panel);border:1px solid var(--portal-line);border-radius:1rem;margin-block:1.05rem .75rem;padding:1rem 1.2rem}
+#app .portal-feature h2{font-size:1.04rem}
+.portal-home-heading{font-size:1.35rem;margin:.85rem 0 .6rem}
+#app .portal-home-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem}
+#app .portal-home-grid .portal-shortcut{border-radius:1rem;position:relative;display:grid;grid-template-columns:1fr;gap:.65rem;padding:1rem;min-height:8.1rem}
+.portal-home-grid .portal-shortcut-arrow{position:absolute;top:1.12rem;right:1.12rem}
+.portal-home-grid .portal-shortcut:nth-child(2) .portal-shortcut-icon{background:#dbf5ee;color:#006c5a}
+.portal-home-grid .portal-shortcut:nth-child(3) .portal-shortcut-icon{background:#fff0d5;color:#835003}
+.portal-home-grid .portal-shortcut-icon{background:#edeafd;color:#4f41c5}
+.portal-chapter .quiz-card{padding:clamp(.65rem,2vw,1rem)}
+.portal-chapter .quiz-card h2{font-size:clamp(1.02rem,2.4vw,1.32rem);margin:.25rem 0 .5rem}
+.portal-chapter .chapter-quiz .choice{min-height:44px;margin-block:.22rem}
+.portal-chapter .chapter-quiz .portal-chapter-controls{margin-top:.35rem}
+.portal-question-picker{font-size:0}
+.portal-question-picker select{font-size:.9rem}
+.v5-view-tabs{display:none}
+.sql-pane-query,.sql-pane-editor,.sql-pane-question,.sql-pane-source,.sql-pane-reference{min-width:0}
+#app .sql-studio .portal-sql-work{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,7fr);align-items:start;gap:1rem}
+#app .sql-studio .sql-pane-source{max-height:max(23rem,calc(100dvh - 12rem));overflow:auto;overscroll-behavior:contain;border:1px solid var(--portal-line);border-radius:.9rem;padding:.75rem;background:var(--portal-panel)}
+#app .sql-studio .sql-task{border:0;background:transparent;padding:.15rem 0 .5rem}
+#app .sql-studio .sql-output{margin-top:.65rem}
+#app .sql-studio .sql-editor,#app .sql-studio .sql-highlight{font-family:Plex,ui-monospace,monospace;font-weight:500}
+#app .sql-studio .sql-edit-frame{border-radius:.75rem}
+#app .sql-studio .sql-editor{min-height:9rem}
+#app .sql-studio :is(.sql-highlight,.sql-worked) .sql-operator{color:#ffab9f}
+#app .sql-studio :is(.sql-highlight,.sql-worked) .sql-function{color:#ffce81}
+#app .sql-studio :is(.sql-highlight,.sql-worked) .sql-identifier{color:#b5dcff}
+#app .sql-studio .sql-feedback{margin:.45rem 0}
+#app .sql-studio .sql-task h3{font-size:1rem}
+#app .sql-studio .sql-grids{min-width:0}
+#app .sql-studio .sql-grids table{font-size:.85rem}
+.v5-diagram-tools{scroll-margin-top:calc(var(--erd-hub-height) + 3.7rem);margin:.55rem 0}
+.v5-diagram-actions{display:flex;flex-wrap:wrap;gap:.3rem;justify-content:flex-end}
+.v5-diagram-actions .button,.v5-jump-diagram{min-height:44px;font-size:.78rem;padding:.35rem .65rem}
+:where(.diagram,.arc-figure) > svg[style*="--v5-diagram-width"]{width:var(--v5-diagram-width)!important;min-width:var(--v5-diagram-width)!important;max-width:none!important}
+.v5-fit > svg{height:auto!important}
+.v5-diagram-dialog{color:#152341;background:#fff;border:1px solid #bbc7dd;border-radius:.8rem;padding:.85rem;width:96vw;max-width:96vw;max-height:95dvh;overflow:auto}
+.v5-diagram-dialog::backdrop{background:#101933aa}
+.v5-diagram-dialog svg{display:block;height:auto;margin:.75rem auto;max-width:none;min-width:min(46rem,130vw);width:100%}
+.norm-extra-diagram {gap:0}
+.norm-extra-diagram > .norm-diagram-entity{align-content:start}
+.norm-diagram-entity{border-radius:0;border-color:#547482;padding:0;background:var(--portal-panel)}
+.norm-diagram-entity h4{padding:.6rem .52rem;background:#185abd;color:white}
+.norm-diagram-entity ul{padding:.35rem .52rem}
+.v5-diagram-pk{color:var(--portal-link);font-weight:770}
+.v5-diagram-fk{color:#a44200;font-weight:770}
+html[data-look="night"] .v5-diagram-fk{color:#ffcf9a}
+.erd-line-label{fill:#f8fbff}
+.erd-board .erd-line-label{fill:#f6fbff}
+.erd-workbench .erd-palette{scroll-margin-top:calc(var(--erd-hub-height) + .4rem)}
+.erd-feedback,.sql-feedback,#norm-exam-feedback{scroll-margin-top:calc(var(--erd-hub-height) + 3.5rem)}
+.erd-recall-tiles{display:none}
+#app .portal-erd-library .erd-library-answer{display:inline-flex;padding:.35rem .7rem;min-height:44px;font-size:.83rem;color:var(--portal-link)}
+#app .portal-erd-library li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}
+html[data-look] body.erd-studio-page{background:var(--portal-bg)}
+html[data-look] body.erd-studio-page .erd-title{font-family:var(--v5-face);color:var(--portal-ink)}
+.portal-embedded #lesson>.erd-topbar{background:var(--portal-panel);color:var(--portal-ink);border:1px solid var(--portal-line);border-radius:.7rem}
+.portal-embedded #lesson>.erd-topbar button{background:var(--portal-soft);color:var(--portal-ink);border-color:var(--portal-control)}
+#lesson .worked-step-nav{display:flex;align-items:center;gap:.45rem}
+#lesson .worked-step-nav select{flex:1;min-width:0}
+#lesson .step .arc-layout-option{margin:.38rem 0}
+#app .norm-exam-layout .norm-link-fieldset{grid-template-columns:repeat(2,minmax(0,1fr))}
+#app .norm-exam-layout .norm-link-fieldset label:last-child{grid-column:1/-1}
+#app .norm-exam-layout .norm-link-fieldset select{width:100%;min-width:0}
+@media(max-width:860px){
+  :root{--erd-hub-height:3.45rem}
+  .portal-bar .portal-fixed-links a[href$="#search"]{display:inline-flex}
+  html[data-look] .portal-bar .portal-fixed-links a[href$="#settings"]{display:none}
+  html[data-look] .portal-bar .portal-menu{border-color:var(--portal-control)}
+  .portal-dock{position:fixed;inset:auto 0 0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:.17rem .32rem max(.25rem,env(safe-area-inset-bottom));background:var(--portal-panel);border-top:1px solid var(--portal-line);z-index:24}
+  .portal-dock :is(a,button){min-height:49px;display:grid;justify-items:center;align-content:center;gap:.13rem;text-decoration:none;background:transparent;border:0;color:var(--portal-ink);font:670 .72rem/1.25 var(--v5-face);border-radius:.52rem}
+  .portal-dock svg{width:1.25rem;height:1.25rem}
+  .portal-dock [aria-current]{color:var(--portal-link);background:var(--portal-soft)}
+  body:has(.portal-dock){padding-bottom:3.7rem}
+  body:is([data-portal-section="sql"],[data-portal-section="normalization"],[data-portal-section="normalize"]:has(.norm-exam),[data-portal-section="erd"]:not(:has(.portal-erd-library))) .portal-dock{display:none}
+  body:is([data-portal-section="sql"],[data-portal-section="normalization"],[data-portal-section="normalize"]:has(.norm-exam),[data-portal-section="erd"]:not(:has(.portal-erd-library))){padding-bottom:0}
+  .v5-view-tabs{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:.35rem;padding:.24rem;margin:.25rem 0 .5rem;background:var(--portal-panel);border:1px solid var(--portal-line);border-radius:.75rem}
+  .v5-view-tabs button{font-size:.87rem;min-height:44px;padding:.35rem .3rem;white-space:normal}
+  #app .v5-view-tabs .button[aria-pressed="true"]{background:var(--portal-soft);color:var(--portal-link);border-color:var(--portal-line)}
+  .v5-view.v5-inactive{display:none!important}
+  #app .sql-studio .portal-sql-work{display:block}
+  #app .sql-studio .sql-pane-source{max-height:none;overflow:visible;padding:0;border:0}
+  #app .sql-studio{padding:.65rem}
+  #app .sql-studio .sql-edit-frame{max-height:none}
+  #app .sql-studio .sql-editor{min-height:8rem}
+  #app .portal-home-grid{grid-template-columns:1fr;gap:.55rem}
+  #app .portal-home-grid .portal-shortcut{min-height:4.4rem;grid-template-columns:auto 1fr;align-items:center;padding:.65rem .9rem}
+  #app .portal-home-grid .portal-shortcut-arrow{top:50%;right:.75rem;transform:translateY(-50%)}
+  .portal-home-grid .portal-shortcut-copy{padding-right:1.1rem}
+  .portal-home-title{background-size:6rem auto,100%;background-position:right -.55rem top .25rem,center;padding:1.1rem .83rem .85rem}
+  .portal-erd-tabs:has(.v5-erd-views button:first-child[aria-pressed="true"]){position:sticky;top:var(--erd-hub-height);background:var(--portal-bg);z-index:18}
+  body #app .portal-home-title h1{max-width:17ch;font-size:clamp(1.35rem,6.1vw,1.8rem)}
+  .portal-home-search{margin-top:.72rem}
+  .portal-home-search input{font-size:.84rem}
+  #app .portal-feature{margin:.7rem 0;padding:.72rem .85rem}
+  .portal-home-heading{margin:.7rem 0 .45rem}
+  .v5-erd-views{display:flex;margin:0;padding:0;border:none;background:none}.v5-erd-views button[aria-pressed="true"]{display:none}.portal-erd-tabs:has(.v5-erd-views) > .portal-erd-back{min-width:44px;text-align:center;font-size:0;padding:.5rem .35rem}.portal-erd-tabs:has(.v5-erd-views) > .portal-erd-back::after{content:"List";font-size:.78rem}.portal-erd-tabs{justify-content:flex-start;gap:.25rem}.portal-erd-tabs .button,.v5-erd-views button{font-size:.82rem;padding-inline:.56rem}.erd-recall-tiles{display:inline-flex}
+  .erd-feedback{max-height:none}
+  #lesson .worked-step-nav{padding:.2rem}
+  #lesson .worked-step-nav .v5-jump-diagram{padding:.28rem .38rem}
+}
+@media(max-width:400px){
+  #app .norm-exam-layout .norm-link-fieldset{grid-template-columns:1fr}
+  #app .norm-exam-layout .norm-link-fieldset label{margin:0}
+  #app .norm-exam-layout .norm-link-fieldset label:has(select){font-size:.88rem}
+  #app .norm-exam-layout .norm-link-fieldset select{font-size:.94rem}
+  #app .portal-erd-activity .erd-workbench .portal-erd-actions{flex-wrap:wrap}
+  #app .portal-erd-activity .erd-recall-tiles{min-width:44px}
+}
+
+.v5-link-controls{display:none}
+#app .v5-relationship-picker{margin:.15rem 0 .35rem;max-width:100%;min-height:44px}
+#app .erd-board-exam .exam-canvas.v5-focus-link{display:flex;align-items:center;justify-content:center;min-width:0;padding:.75rem;gap:0}
+.v5-focus-link [data-focus-part="hide"]{display:none!important}
+.v5-focus-link [data-focus-part="parent"]{order:1}
+.v5-focus-link [data-focus-part="connector"]{order:2}
+.v5-focus-link [data-focus-part="child"]{order:3}
+.v5-focus-link .erd-entity{width:13rem}
+#app .v5-focus-link .erd-connector{display:flex;flex-direction:column;align-items:center}
+#app .v5-focus-link .erd-link-row{width:100%;flex-direction:row;min-width:100px}
+#app .v5-focus-link .erd-first-end .erd-symbol{transform:scaleX(-1)}
+#app .v5-focus-link :is(.erd-last-end,.erd-line-slot) .erd-symbol{transform:none}
+#app .v5-focus-link .erd-verb{position:static;writing-mode:horizontal-tb}
+#app .sql-feedback a{display:inline-flex;font-size:.85rem;margin-top:.4rem}
+.v5-short-grid tbody tr:nth-child(n+4){display:none}
+@media(max-width:860px){
+  .v5-link-controls{display:grid;gap:.25rem;margin:.3rem 0 .55rem;font-size:.88rem}
+  .norm-link-fieldset.v5-link-away{display:none!important}
+  #app .erd-board-exam .exam-canvas.v5-focus-link{flex-direction:column}
+  #app .v5-focus-link .erd-connector{width:100%;min-width:0;padding:.45rem 0;display:grid;justify-content:center}
+  #app .v5-focus-link .erd-connector .erd-link-row{display:flex;flex-direction:column}
+  #app .v5-focus-link .erd-connector .erd-link-row .erd-slot{min-height:44px}
+  #app .v5-focus-link .erd-first-end .erd-symbol{transform:rotate(-90deg)}
+  #app .v5-focus-link :is(.erd-last-end,.erd-line-slot) .erd-symbol{transform:rotate(90deg)}
+}
+
+@media print{.portal-dock,.v5-view-tabs,.v5-diagram-tools,.v5-jump-diagram{display:none!important}}

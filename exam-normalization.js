@@ -148,7 +148,8 @@
       card.append(P.el("h4",table.name),P.list(table.fields.map(field => {
         const item = P.el("span");
         item.append(field.pk ? P.el("strong",field.name,"portal-pk") : document.createTextNode(field.name));
-        if (field.fk) item.append(" *" + field.number);
+        if (field.fk) item.prepend(P.el("span","FK" + field.number + " ","v5-diagram-fk"));
+        if(field.pk) item.prepend(P.el("span","PK ","v5-diagram-pk"));
         return item;
       })));
       return card;
@@ -162,10 +163,10 @@
       svg.setAttribute("viewBox","0 0 132 24");
       svg.setAttribute("aria-hidden","true");
       const path = document.createElementNS(svg.namespaceURI,"path");
-      path.setAttribute("d","M2 12H130");
+      path.setAttribute("d","M0 12H132");
       if (!link.identifying) path.setAttribute("stroke-dasharray","5 3");
       const ends = document.createElementNS(svg.namespaceURI,"path");
-      ends.setAttribute("d","M7 4V20M13 4V20M130 4L116 12L130 20");
+      ends.setAttribute("d","M7 4V20M13 4V20M132 4L117 12L132 20");
       const circle = document.createElementNS(svg.namespaceURI,"circle");
       circle.setAttribute("cx","108");
       circle.setAttribute("cy","12");
@@ -264,12 +265,13 @@
         if (event.target.matches("textarea, input, select")) lastInput = event.target;
       });
       const focusAnswer = () => (lastInput || box.querySelector("textarea, input, select") || box.querySelector("h2")).focus();
-      const closeReport = P.button("Close report",() => {reference.open = false; focusAnswer();},"button secondary norm-close-report");
+      const closeReport = P.button("Close report",() => {reference.open = false; workspace.previousElementSibling.querySelector("button:last-child").click(); focusAnswer();},"button secondary norm-close-report");
       reference.lastChild.append(closeReport);
       reference.querySelector("summary").addEventListener("click",event => {
         if (reference.open) {
           event.preventDefault();
           reference.open = false;
+          if(matchMedia("(max-width: 860px)").matches) workspace.previousElementSibling.querySelector("button:last-child").click();
           focusAnswer();
         }
       });
@@ -277,6 +279,7 @@
       answerColumn.append(box);
       workspace.append(reference,answerColumn);
       section.append(workspace);
+      window.ICT200_V5.tabs(workspace,[["Report",reference,()=>{reference.open=true;}],[worked?"Answer":"Practise",answerColumn]],1);
       out.append(section);
 
       const navigation = P.strip();
@@ -363,8 +366,8 @@
           const group = P.el("fieldset",null,"norm-link-fieldset");
           group.append(P.el("legend",link.parent + " → " + link.child));
           // Option indices are retained for drafts created before exact step links.
-          selectRow(group,link.parent + " end",["0","1","2","3"],value => numberLabels[multiplicities[value]]);
-          selectRow(group,link.child + " end",["0","1","2","3"],value => numberLabels[multiplicities[value]]);
+          selectRow(group,link.parent + " end",["0","1","2","3"],value => multiplicities[value]+" · "+numberLabels[multiplicities[value]]);
+          selectRow(group,link.child + " end",["0","1","2","3"],value => multiplicities[value]+" · "+numberLabels[multiplicities[value]]);
           selectRow(group,"Line style",["0","1"],value => value === "0" ? "Identifying (solid)" : "Non-identifying (dashed)");
           rows.push(
             {answer:String(multiplicities.indexOf(link.ends[0])),hint:"Count the " + link.parent + " records for one " + link.child + ". The child’s FK tells you which parent it refers to."},
@@ -385,6 +388,20 @@
         field.addEventListener("input",() => {state.answers[index] = field.value; save({answer:index}); clearFeedback();});
         label.append(field);
         form.append(label);
+      }
+      const groups=[...form.querySelectorAll(".norm-link-fieldset")];
+      const relationPicker = P.el("select",null,"norm-select v5-link-picker");
+      function showRelationship(index) {
+        relationPicker.value=String(index);
+        groups.forEach((group,i)=>group.classList.toggle("v5-link-away",i!==index));
+      }
+      if(groups.length){
+        const label=P.el("label","Relationship","v5-link-controls");
+        groups.forEach((group,i)=>relationPicker.add(new Option((i+1)+" of "+groups.length+" · "+group.firstElementChild.textContent,String(i))));
+        relationPicker.onchange=()=>showRelationship(Number(relationPicker.value));
+        label.append(relationPicker);
+        form.prepend(label);
+        showRelationship(0);
       }
       const check = P.el("button","Check answer","button");
       check.type = "submit";
@@ -427,13 +444,18 @@
           }
         }
         feedback.hidden = false;
+        window.ICT200_V5.scrollToFeedback(feedback);
         feedback.className = "feedback norm-feedback " + (incomplete ? "norm-incomplete" : message ? "bad" : "good");
         if (message) {
           if (!incomplete) P.miss(key,model.title + " · " + stage);
           feedback.textContent = message;
           if (target) {
             if (!incomplete) target.setAttribute("aria-invalid","true");
-            const jump = P.button("Go to answer",() => target.focus(),"button secondary norm-jump-answer");
+            const jump = P.button("Go to answer",() => {
+              const group=target.closest(".norm-link-fieldset");
+              if(group)showRelationship(groups.indexOf(group));
+              target.focus();
+            },"button secondary norm-jump-answer");
             feedback.append(" ",jump);
           }
           return;

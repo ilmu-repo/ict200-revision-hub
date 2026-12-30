@@ -108,6 +108,7 @@
       else if(/^(SELECT|FROM|INNER|OUTER|LEFT|RIGHT|CROSS|JOIN|USING|ON|AS|WHERE|NOT|EXISTS|AND|OR|ORDER|GROUP|BY|HAVING|LIMIT|DESC|ASC|CASE|WHEN|THEN|ELSE|END|IN|IS|NULL|BETWEEN|LIKE|DISTINCT|CREATE|TABLE|PRIMARY|FOREIGN|KEY|REFERENCES|INSERT|INTO|VALUES|UPDATE|SET|WITH|INT|VARCHAR|DATE|DECIMAL|UNSIGNED|SMALLINT)$/i.test(token))style="keyword";
       else if(/^(COUNT|SUM|AVG|MIN|MAX|DATE_FORMAT|YEAR|CONCAT|UPPER|LOWER|ROUND|LENGTH)$/i.test(token))style="function";
       else if(/^[a-z_]/i.test(token))style="identifier";
+      else if(/^[=<>+*\/!%-]$/.test(token))style="operator";
       code.append(style?element("span","sql-"+style,token):document.createTextNode(token));
     }
     return code;
@@ -208,12 +209,16 @@
     const situation=guided?dataset.scenario+" Each run starts with fresh sample rows. Compare written explanations with the worked PDF.":
       "Practise with a browser copy of THEMEPARKDB. Use MySQL Workbench for lab setup and data changes.";
     const reference=disclosure("Database reference",element("p","muted",situation),references);
-    questionArea.append(task,reference);
+    questionArea.append(task);
+    const referencePane=element("div","sql-pane-reference");
+    referencePane.append(reference);
+    const sourcePane=element("aside","sql-pane-source");
+    sourcePane.append(questionArea,referencePane);
     const support=element("div","sql-guidance");
     const editorPane=element("div","sql-pane-editor");
     editorPane.append(editorLabel,controls);
     const work=element("div","portal-sql-work");
-    work.append(questionArea,editorPane);
+    work.append(sourcePane,editorPane);
     const selectors=element("div","portal-sql-selectors");
     selectors.append(menu,selectLabel);
     const output = element("section","sql-output");
@@ -221,7 +226,8 @@
     output.append(actionLabel,action,feedback,results);
     const draftActions = element("div","sql-draft-actions");
     draftActions.append(reset);
-    section.append(heading,selectors,work,output,support,draftActions,status);
+    editorPane.append(output,support,draftActions,status);
+    section.append(heading,selectors,work);
     if(guided){
       const downloads=element("div","sql-downloads");
       for(const [file,label] of [["questions","Download questions (PDF)"],["answers","Download worked answers (PDF)"]]){
@@ -234,6 +240,7 @@
       references.append(setup);
     }
     parent.append(section);
+    window.ICT200_V5.tabs(work,[["Question",questionArea],["Query",editorPane],["Tables",referencePane,()=>{reference.open=true;}]],1);
 
     function paintOptions() {
       options.replaceChildren();
@@ -314,8 +321,7 @@
       requestAnimationFrame(()=>{
         if (!output.isConnected || running) return;
         const bottom=(feedback.hidden ? action : feedback).getBoundingClientRect().bottom;
-        const room=controls.getBoundingClientRect().top - 66;
-        const shift=Math.min(bottom+12-window.innerHeight,room);
+        const shift=Math.max(0,bottom+12-window.innerHeight);
         if(shift>0)window.scrollBy({top:shift,behavior:"instant"});
       });
     }
@@ -334,7 +340,19 @@
       }
       const count = data.actual.rows.length;
       action.textContent=data.affected!==undefined?(current.kind==="CREATE"?"Table created. Compare its columns and keys below.":data.affected+" row(s) affected. The grid shows the table after the change."):`Done. ${count} ${count===1?"row":"rows"} returned in ${data.elapsed.toFixed(1)} ms.`;
-      results.append(grid(data.actual,"Your Result Grid"));
+      const actualGrid=grid(data.actual,"Your Result Grid");
+      results.append(actualGrid);
+      if(count>3 && matchMedia("(max-width: 760px)").matches){
+        actualGrid.classList.add("v5-short-grid");
+        const expand=button("Show all "+count+" rows","button secondary");
+        expand.setAttribute("aria-expanded","false");
+        expand.onclick=()=>{
+          const short=actualGrid.classList.toggle("v5-short-grid");
+          expand.textContent=short?"Show all "+count+" rows":"Show first 3 rows";
+          expand.setAttribute("aria-expanded",String(!short));
+        };
+        results.append(expand);
+      }
       if (!data.expected) return;
       const expectedGrid=grid(data.expected,"Expected Result Grid");
       const identical=data.comparison.ok &&
@@ -355,6 +373,12 @@
         complete(current.id,{assisted:helped});
         portal.resolve(route());
         paintOptions();
+        const upcoming=tasks[tasks.indexOf(current)+1];
+        if(upcoming){
+          const next=element("a","button secondary","Next exercise");
+          next.href="#"+route(upcoming.id);
+          feedback.append(next);
+        }
       } else {
         portal.miss(route(),"SQL · "+ current.title);
       }

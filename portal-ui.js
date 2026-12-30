@@ -130,26 +130,43 @@
     const destinations=el("div",null,"portal-mobile-destinations");
     destinations.id="portal-main-links";
     destinations.hidden=true;
-    for(const [route,label] of navItems){
-      if(route!=="assessments")primary.append(destination(route,label));
-    }
+    for(const [route,label] of [["home","Home"],...navItems])primary.append(destination(route,label));
     const secondary=[["search","Search"],["help","Help"],["settings","Settings"]];
     for(const [route,label] of secondary){
-      if(route!=="settings")extras.append(destination(route,label));
+      if(route==="help")extras.append(destination(route,label));
     }
     for(const [route,label] of [...navItems,...secondary]){
       if(route!=="assessments" && route!=="settings")destinations.append(destination(route,label));
     }
+    destinations.append(destination("assessments","Assessments"),destination("settings","Settings"),
+      destination("labs","SQL lab guides"),university());
     const menu=button("Menu",()=>setMenu(destinations.hidden),"portal-menu");
     menu.setAttribute("aria-expanded","false");
     menu.setAttribute("aria-controls",destinations.id);
     const fixed=el("div",null,"portal-fixed-links");
-    fixed.append(destination("assessments","Assessments"),destination("settings","Settings"),menu);
+    fixed.append(destination("search","Search"),destination("settings","Settings"),menu);
     const brand=destination("home","ICT200","portal-brand");
+    const brandText=el("span","ICT200");
+    brandText.append(el("small","Revision Hub"));
+    const logo=el("span",null,"portal-logo");
+    logo.setAttribute("aria-hidden","true");
+    brand.replaceChildren(logo,brandText);
+    const dock=el("nav",null,"portal-dock");
+    dock.setAttribute("aria-label","Study navigation");
+    for(const [route,label,symbol] of [["home","Home","home"],["course","Notes","notes"],["practice","Practice","practice"],["exams","Exams","exams"]]){
+      const anchor=destination(route,"");
+      anchor.append(icon(symbol),el("span",label));
+      dock.append(anchor);
+    }
+    const more=button("",()=>{window.scrollTo(0,0);setMenu(destinations.hidden);if(!destinations.hidden)destinations.querySelector("a").focus();},"");
+    more.append(icon("more"),el("span","More"));
+    dock.append(more);
     bar.append(brand,primary,extras,fixed,destinations);
+    if(!walkthrough)document.body.append(dock);
     function setMenu(open) {
       destinations.hidden=!open;
       menu.setAttribute("aria-expanded",String(open));
+      more.setAttribute("aria-expanded",String(open));
     }
     function closeMenu(restoreFocus=false) {
       if(destinations.hidden)return;
@@ -263,6 +280,8 @@
     return {attempt,study};
   }
   const iconPaths = {
+    home:["m3 10 9-7 9 7v11h-6v-7H9v7H3Z"],
+    more:["M4 12h1M11 12h1M19 12h1"],
     notes:["M4 19V5a2 2 0 0 1 2-2h13v16H6a2 2 0 1 0 0 4h13", "M8 7h7","M8 11h7"],
     practice:["M4 19l2-6L16 3l5 5-10 10-7 1Z","M13 6l5 5","M3 22h18"],
     exams:["M6 3h12l3 3v15H6z","M16 3v5h5","M9 11h8","M9 15h8"],
@@ -306,21 +325,32 @@
   }
   function home(out) {
     const last=S.read(lastKey,null);
-    const continuation=group(last?"Last activity":"Start here",last?.label);
+    const continuation=group(last?"Continue revising":"Start here",last?.label);
     continuation.classList.add("portal-feature");
     continuation.append(link(last?"Continue":"Open notes",last?"#"+last.route:"#course","button"));
-    const top=title("ICT200 Revision Hub","Introduction to Database Management");
+    const top=title("Introduction to Database Management");
+    const form=el("form",null,"portal-home-search");
+    const search=el("input");
+    search.type="search";
+    search.placeholder="Search topics, exercises and exams";
+    search.setAttribute("aria-label",search.placeholder);
+    form.append(search,el("button","Search","button"));
+    form.onsubmit=event=>{
+      event.preventDefault();
+      S.setItem("ict200-portal-search",search.value.trim());
+      location.hash="#search";
+    };
+    top.append(form);
     top.classList.add("portal-home-title");
     const grid=el("div",null,"portal-grid portal-home-grid");
     for(const item of [
-      ["Lecture notes","Read by chapter and topic.","#course","notes"],
-      ["Practice","Try ERD, normalization and SQL.","#practice","practice"],
-      ["Past exams","Find a sitting or question.","#exams","exams"],
-      ["Assessments","Find practice and rubrics.","#assessments","assessment"]
+      ["ERD Studio","Build and check an ERD or EERD.","#erd","diagram"],
+      ["Normalization","Work from UNF to 3NF.","#normalize","layers"],
+      ["SQL Studio","Write queries and compare results.","#sql","sql"]
     ]) grid.append(shortcut(...item));
-    out.append(top,continuation,grid);
+    out.append(top,continuation,el("h2","Practice studios","portal-home-heading"),grid);
     const misses=Object.keys(S.read(errorKey,{})).length;
-    if(misses)out.append(shortcut("Review mistakes",misses+" to revisit","#mistakes","review"));
+    out.append(strip(link(misses?"Review mistakes ("+misses+")":"Review mistakes","#mistakes"),university("ICT200 on UFUTURE")));
   }
   const legacyChapter=[null,"ch1","ch1","ch2","ch2","ch3","ch3","ch4","ch4","ch4","ch4","ch5","ch5","ch6","course"];
   function noteTopics(key,active) {
@@ -358,11 +388,11 @@
       "Choose a chapter. Find the original slides in ICT200 on UFUTURE."));
     const grid=el("div",null,"portal-grid portal-chapter-grid");
     for(const c of window.ICT200_CONTENT.chapters) {
-      const route="#"+c.id+(activity?"/questions":"");
+      const route="#"+c.id+(activity?"/questions":"/notes");
       grid.append(shortcut(chapterTitle(c.id)+" · "+c.title,c.summary,route));
       if(c.id==="ch4"){
         grid.append(shortcut("Chapter 4-2 · Extended ERD","Supertypes, subtypes, discriminators and completeness.",
-          "#ch4/extended"+(activity?"/questions":"")));
+          "#ch4/extended"+(activity?"/questions":"/notes")));
       }
     }
     out.append(grid,university());
@@ -489,8 +519,10 @@
         const name=searchable(item.title);
         const subtitle=searchable(item.sub);
         const content=name+" "+subtitle+" "+searchable(item.terms);
-        if(!words.every(word=>content.includes(word)))return null;
-        const score=(name===query?100:name.includes(query)?60:subtitle.includes(query)?30:0)+(item.topic?10:0);
+        const tokens=new Set(content.split(" "));
+        if(!words.every(word=>tokens.has(word)||tokens.has(word+"s")))return null;
+        const destination={sql:"#sql",erd:"#erd",normalization:"#normalize"}[query];
+        const score=(item.url===destination?250:0)+(name===query?100:name.includes(query)?60:subtitle.includes(query)?30:0)+(item.topic?10:0);
         return {item,score};
       }).filter(Boolean).sort((a,b)=>b.score-a.score).map(match=>match.item);
       const seen=new Set();

@@ -149,7 +149,7 @@
     {section:"Classroom practice",source:"Exercise 1",title:"Clinic appointments",topics:"Entities, keys and Crow’s Foot cardinality",parts:["clinic"]},
     {section:"Classroom practice",source:"Exercise 2",title:"Organisation membership",topics:"Overlapping subtypes and partial completeness",parts:["roles"]},
     {section:"Classroom practice",source:"Exercise 3",title:"Changes to membership policy",topics:"Parts (a) and (b) · Compare two sets of subtype rules",parts:["one-role","at-least-one"]},
-    {section:"Past examinations",source:"February 2026 · Part C, Question 1",title:"TurQ Water",topics:"Rental records, payment subtypes and information outputs",parts:[exam.id]}
+    {section:"February 2026 examination",source:"February 2026 · Part C, Question 1",title:"TurQ Water",topics:"Rental records, payment subtypes and information outputs",parts:[exam.id]}
   ];
 
   for (const c of globalThis.ICT200_EXAMS) {
@@ -343,7 +343,6 @@
     if (!question) {
       container.classList.add("portal-erd-library");
       container.append(el("h1","erd-library-title","ERD Studio question library"));
-      container.append(link("Worked-answer question library","erd-walkthrough.html"));
       const sections=[...new Set(questions.map(q=>q.section))];
       const select=el("select","portal-picker");
       select.setAttribute("aria-label","ERD question collection");
@@ -352,6 +351,13 @@
       function paintCollection() {
         const section=sections[Number(select.value)];
         const list=el("ul");
+        list.addEventListener("click",event=>{
+          const choice=event.target.closest("a[href^=\"#erd/\"]");
+          if(!choice)return;
+          const id=choice.hash.split("/")[1];
+          window.ICT200_STORE.update("ict200-erd-library-origin",{},state=>{state[id]=true;});
+          window.ICT200_STORE.write("ict200-erd-list-location",{id,scroll:window.scrollY});
+        });
         for (const q of questions.filter(item=>item.section===section)) {
           const entry=el("li");
           const anchor=link(undefined,"#erd/"+q.parts[0]);
@@ -362,7 +368,7 @@
           } else if(q.parts.some(id=>window.ICT200_PORTAL?.progress(id)==="Reviewed")) {
             anchor.append(el("small",null,"Reviewed"));
           }
-          entry.append(anchor);
+          entry.append(anchor,link("Worked answer","#erd/"+q.parts[0]+"/answer/"+savedStep(q.parts[0]),"erd-library-answer"));
           list.append(entry);
         }
         collection.replaceChildren(list);
@@ -374,6 +380,12 @@
       };
       container.append(select,collection);
       paintCollection();
+      const position=window.ICT200_STORE.read("ict200-erd-list-location",null);
+      if(position)requestAnimationFrame(()=>{
+        if(!container.isConnected)return;
+        container.querySelector('a[href="#erd/'+CSS.escape(position.id)+'"]')?.focus({preventScroll:true});
+        window.scrollTo({top:position.scroll,behavior:"instant"});
+      });
       return;
     }
     container.classList.add("portal-erd-activity");
@@ -503,6 +515,7 @@
       const layout = el("div","erd-study-grid");
       layout.append(source,workbench);
       workspace.append(title,layout);
+      window.ICT200_V5.erdWorkspace(layout,scenario,workbench);
 
       function tileLabel(tile) {
         return tile.label;
@@ -756,6 +769,7 @@
             connector.style.gridArea=id;
             connector.dataset.from=parent;
             connector.dataset.to=child;
+            connector.dataset.relationship=verb;
             // AGENT sits to the right of RENTAL. Its one-end belongs on the right.
             if (parent==="AGENT") connector.classList.add("exam-reverse");
             if (parent==="PRODUCT_UNIT") connector.classList.add("exam-vertical");
@@ -807,6 +821,39 @@
           voluntaryRole.textContent = role("left");
           donorRole.textContent = role("right");
         };
+      }
+      if(mixed){
+        const canvas=board.querySelector(".exam-canvas");
+        const relationPicker=el("select","portal-picker");
+        relationPicker.setAttribute("aria-label","Focus relationship");
+        const links=[...canvas.querySelectorAll("[data-relationship]")];
+        relationPicker.add(new Option("Whole diagram",""));
+        links.forEach((line,i)=>relationPicker.add(new Option(line.dataset.from+" "+line.dataset.relationship+" "+line.dataset.to,String(i))));
+        relationPicker.addEventListener("change",()=>{
+          const activeLink=relationPicker.value===""?null:links[Number(relationPicker.value)];
+          canvas.classList.toggle("v5-focus-link",Boolean(activeLink));
+          for(const child of canvas.children){
+            if(!activeLink)delete child.dataset.focusPart;
+            else child.dataset.focusPart=child===activeLink?"connector":
+              child.dataset.record===activeLink.dataset.from?"parent":child.dataset.record===activeLink.dataset.to?"child":"hide";
+          }
+          board.scrollLeft=0;
+        });
+        relationPicker.classList.add("v5-relationship-picker");
+        taskHelp.append(relationPicker);
+        const reveal=button("button secondary","Focus");
+        reveal.setAttribute("aria-label","Focus relationship");
+        reveal.addEventListener("click",()=>{
+          const picker=workbench.querySelector(".v5-relationship-picker");
+          if(picker){picker.remove(); taskHelp.append(picker);return;}
+          workbench.insertBefore(relationPicker,board);
+          relationPicker.focus();
+        });
+        controls.append(reveal);
+        workbench.addEventListener("ict200-focus-target",()=>{
+          relationPicker.value="";
+          relationPicker.dispatchEvent(new Event("change"));
+        });
       }
       exercise.palette.forEach(id => {
         const tile = tiles[id];
@@ -920,6 +967,7 @@
         scoreAnnouncement.textContent = score;
         feedback.className = "erd-feedback feedback " + (incomplete ? "bad" : "good");
         feedback.hidden = false;
+        window.ICT200_V5.scrollToFeedback(feedback);
         if (incomplete) {
           window.ICT200_PORTAL?.miss("erd/"+active,exercise.title);
           const issues = [
@@ -940,6 +988,7 @@
               }
               const target = item.id ? slotButtons.get(item.id).target : item.name ?
                 fieldTargets.get(item.position+":"+item.name) : attributeZones.get(item.position).drop;
+              if(target && !target.getClientRects().length)workbench.dispatchEvent(new Event("ict200-focus-target"));
               focusTarget(target);
             });
             entry.append(jump,el("p",null,item.hint));
