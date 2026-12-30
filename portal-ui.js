@@ -30,6 +30,8 @@
     })),
     D.exams.map(e => ({title:e.title,url:"#erd/"+e.id,sub:e.term+" · "+e.ref,terms:e.code+" "+e.ref+" ERD"})),
     D.papers.map(e => ({title:e.term,url:"#exams/"+e.code,sub:"Past exam",terms:e.code+" parts A B C exam paper"})),
+    D.papers.map(e => ({title:e.term+" objective questions",url:"#objectives/"+e.code,
+      sub:"Practice · Part A",terms:"multiple choice MCQ "+e.code})),
     D.normalizations.map(e => ({title:e.title,url:"#normalize/"+e.code,sub:"Normalization · "+e.term,terms:"3NF UNF dependency PK "+e.code})),
     window.ICT200_CONTENT.chapters.map(c => ({title:c.title,url:"#"+c.id,sub:chapterTitle(c.id),terms:c.summary+" "+c.focus.join(" ")})),
     [
@@ -43,6 +45,7 @@
       {title:"Community Recycling",url:"#sql/community-recycling",sub:"SQL Studio",terms:"SQL practice paper query"},
       {title:"THEMEPARKDB",url:"#sql/themepark",sub:"SQL Studio",terms:"theme park SQL practice query"},
       {title:"ERD & EERD",url:"#erd",sub:"Practice",terms:"ERD EERD Crow’s Foot Chen entity relationship diagram"},
+      {title:"Past exam objectives",url:"#objectives",sub:"Practice",terms:"objective multiple choice mcq part a questions"},
       {title:"Normalization",url:"#normalize",sub:"Practice",terms:"UNF to 1NF, 2NF, 3NF, repeating groups"},
       {title:"TurQ Water",url:"#erd/turq-water",sub:"ERD & EERD",terms:"TurQ ERD entity diagram"},
       {title:"Volunteer and donor",url:"#erd/roles",sub:"ERD & EERD",terms:"overlapping partial subtype disjoint EERD"}
@@ -210,7 +213,7 @@
   function markNav(route) {
     const family=route.split("/")[0];
     const current=/^ch[1-6]$/.test(family)?"course":
-      /^(erd|sql|normalize|normalization|mistakes|labs)$/.test(family)?"practice":family;
+      /^(erd|sql|normalize|normalization|objectives|mistakes|labs)$/.test(family)?"practice":family;
     for(const a of document.querySelectorAll("[data-portal-route]")) {
       if(a.dataset.portalRoute===current) a.setAttribute("aria-current","page");
       else a.removeAttribute("aria-current");
@@ -552,6 +555,7 @@
     ])studios.append(shortcut(...item));
     const study=el("div",null,"portal-grid portal-study-grid");
     for(const item of [
+      ["Past exam objectives","Check Part A questions from eight papers.","#objectives","practice"],
       ["Chapter checks","Questions and flashcards by chapter.","#course/chapters","notes"],
       ["SQL lab guides","Guides and companion files.","#labs","practice"],
       ["Review mistakes","Revisit questions you missed.","#mistakes","review"]
@@ -620,6 +624,7 @@
     else if(id==="labs")labs(out,sub);
     else if(id==="practice")practice(out);
     else if(id==="exams")exams(out,sub);
+    else if(id==="objectives")window.ICT200_OBJECTIVE_PRACTICE.render(out,sub,step);
     else if(id==="assessments")assessments(out,sub);
     else if(id==="help")help(out,sub==="recovery");
     else if(id==="search")search(out);

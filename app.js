@@ -52,6 +52,7 @@
       const metadata=window.ICT200_CATALOG.exams.find(item=>item.id===caseId);
       const libraryOrigin=store.read("ict200-erd-library-origin",{});
       back.href=libraryOrigin[caseId]?"#erd":metadata?"#exams/"+metadata.code:"#erd";
+      back.textContent=back.hash==="#erd"?"← Question list":"← Exam papers";
       practise.href="#erd/"+caseId;
       worked.href="#erd/"+caseId+"/answer/"+step;
     }

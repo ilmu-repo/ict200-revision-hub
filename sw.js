@@ -1,4 +1,4 @@
-const CACHE = "ict200-revision-v5-02";
+const CACHE = "ict200-revision-v5-03";
 const CORE = [
   "./",
   "index.html",
@@ -18,6 +18,8 @@ const CORE = [
   "exam-normalization.js",
   "portal-ui.js",
   "paper-index.js",
+  "objective-data.js",
+  "objective-practice.js",
   "feb-chen.js",
   "app.js",
   "hub-night.css",
@@ -34,7 +36,13 @@ const CORE = [
   "assets/Plex.ttf",
   "erd-walkthrough.css"
 ];
+const OBJECTIVE_PAPERS = ["dec2018","dec2019","feb2023","jul2023","jul2024","feb2025","jul2025","feb2026"];
+const QUESTION_SCANS = OBJECTIVE_PAPERS.flatMap(code=>Array.from({length:20},(_,i)=>
+  "exam-objectives/"+code+"-"+String(i+1).padStart(2,"0")+".webp"));
+const QUESTION_FIGURES = ["jul2023-15","jul2023-17","jul2024-05","jul2025-13"].map(id=>"exam-objectives/"+id+"-figure.webp");
 const PRACTICE = [
+  ...QUESTION_SCANS,
+  ...QUESTION_FIGURES,
   "equipment-hire-erd.png",
   "equipment-hire-sql.js",
   "erd-hub-menu.js",
@@ -117,7 +125,7 @@ self.addEventListener("install", event => event.waitUntil((async()=>{
   }
   // Upgrade saved practice before activating. A failed download leaves the old site usable.
   const keep = PRACTICE.filter(path=>saved.has(absolute(path)));
-  const hasPack = PRACTICE.filter(p=>p.endsWith(".webp")).every(p=>saved.has(absolute(p))) &&
+  const hasPack = PRACTICE.filter(p=>p.startsWith("exam-sources/")).every(p=>saved.has(absolute(p))) &&
     saved.has(absolute("vendor/sqljs/sql-wasm.wasm"));
   await saveFiles(cache, CORE.concat(hasPack ? PRACTICE : keep));
   await self.skipWaiting();

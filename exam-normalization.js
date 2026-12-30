@@ -184,10 +184,22 @@
     const model = cases.find(item => item.code === code);
     if (!model) {
       out.append(P.title("Normalization workshop","Try the guided example or choose an exam case."));
-      const group = P.group("Practice cases");
-      group.append(P.link("Start the arts-centre example","#normalization","button"),
-        P.list([...cases].reverse().map(item => P.link(item.title + " · " + item.term,"#normalize/" + item.code))));
-      out.append(group);
+      const host=P.el("div",null,"paper-index");
+      const example=P.el("div",null,"paper-guided");
+      example.append(P.el("div",null,"paper-guided-label"),
+        P.link("Start here","#normalization","button"));
+      example.firstChild.append(P.el("strong","Arts-centre example"),P.el("p","Work through normalization with guidance."));
+      const list=P.el("ul",null,"paper-library paper-case-library");
+      for(const item of [...cases].reverse()) {
+        const row=P.el("li");
+        const link=P.link("","#normalize/"+item.code,"paper-case");
+        link.append(P.el("span",item.term,"paper-term"),P.el("strong",item.title),P.el("span","›","paper-chevron"));
+        link.lastChild.setAttribute("aria-hidden","true");
+        row.append(link);
+        list.append(row);
+      }
+      host.append(example,P.el("h2","Past exam cases","paper-section-label"),list);
+      out.append(host);
       return;
     }
     const existing = store.read(storageKey,{})[code] || {};
