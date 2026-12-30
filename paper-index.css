@@ -93,3 +93,44 @@
 }
 .objective-figure{display:block;width:auto;max-width:100%;height:auto;margin:.25rem 0 .65rem;background:white;border-radius:.35rem;border:1px solid var(--portal-line)}
 .objective-option code{display:block;white-space:pre-wrap;overflow-wrap:anywhere;font-size:.86rem;line-height:1.4;padding:0;background:transparent;color:inherit}
+.objective-heading{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.3rem .55rem}
+.objective-heading h1{grid-column:1;grid-row:1;margin:0}
+.objective-heading a{grid-column:2;grid-row:1;font-size:.9rem;color:var(--portal-link)}
+.objective-prompt u{text-decoration-thickness:.09em;text-underline-offset:.13em}
+.objective-table-wrap{
+  max-width:100%;overflow-x:auto;margin:.35rem 0 .68rem;background:var(--portal-panel);
+  border:1px solid var(--portal-line);border-radius:.55rem
+}
+.objective-table{width:100%;border-collapse:collapse;color:var(--portal-ink);font-size:.92rem;line-height:1.28;font-variant-numeric:tabular-nums}
+.objective-table caption{padding:.45rem .49rem;text-align:left;font-weight:720;color:var(--portal-ink)}
+.objective-table :is(th,td){text-align:left;padding:.35rem .43rem;border-top:1px solid var(--portal-line)}
+.objective-table th{background:var(--portal-soft);white-space:nowrap}
+.objective-table td{white-space:nowrap}
+.objective-unscored{
+  margin:.3rem 0 .55rem;padding:.4rem .55rem;border:1px solid var(--portal-line);
+  border-radius:.48rem;background:var(--portal-soft);color:var(--portal-ink);font-size:.88rem;font-weight:650
+}
+.objective-printed-choices{list-style:none;margin:.3rem 0;padding:0}
+.objective-printed-choices .objective-option{cursor:default}
+@media(max-width:860px){
+  body[data-portal-section="objectives"]:has(.objective-active){padding-bottom:calc(4.3rem + env(safe-area-inset-bottom,0px))}
+  body[data-portal-section="objectives"]:has(.objective-active) .portal-dock{display:none}
+  .objective-heading h1{font-size:clamp(1.29rem,4.9vw,1.75rem)}
+  .objective-heading a{font-size:.83rem}
+  .objective-toolbar{margin-bottom:.45rem}
+  .objective-active .objective-actions {
+    position:fixed;z-index:23;inset:auto 0 0;justify-content:center;gap:.33rem;margin:0;
+    padding:.42rem clamp(.4rem,2vw,.75rem) calc(.42rem + env(safe-area-inset-bottom,0px));
+    background:var(--portal-panel);border-top:1px solid var(--portal-line)
+  }
+  .objective-active .objective-actions .paper-file:last-child{margin-inline-start:0}
+  .objective-active .objective-actions .button{min-height:44px;white-space:nowrap}
+  .objective-active .objective-actions :is(a,button){font-size:.83rem;min-width:44px}
+  .objective-active .objective-card{padding:.55rem .6rem}
+  .objective-table :is(th,td){padding:.32rem .28rem;font-size:.77rem;line-height:1.18}
+  .objective-table th{white-space:normal;overflow-wrap:anywhere}
+}
+@media(max-width:350px){
+  .objective-table :is(th,td){font-size:.72rem;padding:.34rem .16rem}
+  .objective-table caption{font-size:.78rem;padding-inline:.25rem}
+}

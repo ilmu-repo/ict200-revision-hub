@@ -318,6 +318,35 @@
     if(expanded && !expanded.parentElement.contains(event.target)) expanded.click();
   });
 
+  function questionNavigation(question, destination) {
+    const index = questions.indexOf(question);
+    const nav = document.createElement("nav");
+    nav.className = "question-nav erd-case-nav";
+    nav.setAttribute("aria-label", "Question navigation");
+    for (const [other, direction, label, arrow] of [
+      [questions[index - 1], "previous", "Previous question", "←"],
+      [questions[index + 1], "next", "Next question", "→"]
+    ]) {
+      if (!other) continue;
+      const anchor = document.createElement("a");
+      anchor.className = direction + "-question";
+      anchor.href = destination(other.parts[0]);
+      const icon = document.createElement("span");
+      icon.className = "erd-case-arrow";
+      icon.setAttribute("aria-hidden", "true");
+      icon.textContent = arrow;
+      const copy = document.createElement("span");
+      const caption = document.createElement("small");
+      caption.textContent = label;
+      const title = document.createElement("strong");
+      title.textContent = other.title;
+      copy.append(caption, title);
+      anchor.append(icon, copy);
+      nav.append(anchor);
+    }
+    return nav;
+  }
+
   function mount(parent, {active,completed,saveComplete}) {
     const el = (tag, className, value) => {
       const element = document.createElement(tag);
@@ -389,11 +418,7 @@
       return;
     }
     container.classList.add("portal-erd-activity");
-    const index=questions.indexOf(question);
-    const navigation=el("nav","erd-question-nav");
-    navigation.setAttribute("aria-label","Question navigation");
-    if(index>0) navigation.append(link("Previous question · "+questions[index-1].title,"#erd/"+questions[index-1].parts[0]));
-    if(index+1<questions.length) navigation.append(link("Next question · "+questions[index+1].title,"#erd/"+questions[index+1].parts[0]));
+    const navigation = questionNavigation(question, id => "#erd/" + id);
     const questionHeader=el("div","erd-question-header");
     questionHeader.append(el("small","erd-question-source",question.source),navigationBar(question,active));
     container.append(questionHeader);
@@ -439,12 +464,19 @@
       workspace.replaceChildren();
       const title = el("h1", "erd-title", question.title);
       const mixed = exercise.type === "mixed";
-      const scenario = el("details", "erd-scenario");
+      const scenario = el("details", "erd-scenario erd-disclosure");
       scenario.open = matchMedia("(min-width: 960px)").matches;
-      scenario.append(el("summary",null,"Read the full question"));
-      exercise.scenario.forEach(paragraph => scenario.append(el("p", null, paragraph)));
-      exercise.questions.forEach(paragraph=>scenario.append(el("p","erd-task",paragraph)));
-      if (exercise.assumptions) { const ref=el("details");ref.append(el("summary",null,"Model assumptions"),el("p",null,exercise.assumptions));scenario.append(ref); }
+      const passage = el("div", "erd-disclosure-body");
+      scenario.append(el("summary", null, "Read the full question"), passage);
+      exercise.scenario.forEach(paragraph => passage.append(el("p", null, paragraph)));
+      exercise.questions.forEach(paragraph => passage.append(el("p", "erd-task", paragraph)));
+      if (exercise.assumptions) {
+        const ref = el("details", "erd-disclosure erd-model-assumptions");
+        const notes = el("div", "erd-disclosure-body");
+        notes.append(el("p", null, exercise.assumptions));
+        ref.append(el("summary", null, "Model assumptions"), notes);
+        passage.append(ref);
+      }
       const instructions = el("p", "muted",
         "Drag a tile onto the diagram, or select the tile and then its destination. Put attributes inside their entity. Place PK or FK on an attribute. The Studio numbers each FK for you.");
       const palette = el("section", "erd-palette");
@@ -508,8 +540,12 @@
       workbench.append(palette,controls,selection,scoreAnnouncement,feedback,board);
       const walkthrough = el("a", "button secondary", "View step-by-step worked answer");
       walkthrough.href = "#erd/"+exercise.id+"/answer/"+savedStep(exercise.id);
-      const taskHelp=el("details","erd-short-help");
-      taskHelp.append(el("summary",null,"Tile help and diagram tools"),instructions,walkthrough,clear,reset);
+      const taskHelp = el("details", "erd-short-help erd-disclosure");
+      const tools = el("div", "erd-disclosure-body erd-tools-body");
+      const actions = el("div", "erd-tool-actions");
+      actions.append(walkthrough, clear, reset);
+      tools.append(instructions, actions);
+      taskHelp.append(el("summary", null, "Tile help and diagram tools"), tools);
       const source = el("div","erd-study-question");
       source.append(scenario,taskHelp);
       const layout = el("div","erd-study-grid");
@@ -1035,5 +1071,5 @@
     return svg;
   }
 
-  window.ICT200_ERD = {exercises, questions, mount, makeSymbol, navigationBar, savedStep, focusTarget};
+  window.ICT200_ERD = {exercises, questions, mount, makeSymbol, navigationBar, questionNavigation, savedStep, focusTarget};
 })();

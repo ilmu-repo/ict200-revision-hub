@@ -157,7 +157,7 @@ globalThis.ICT200_OBJECTIVES = {
         "C"
       ],
       "reason": "Chen notation uses a dashed oval for a derived attribute.",
-      "prompt": "In data modeling, a derived attribute is indicated in the Chen model by using",
+      "prompt": "In data modeling, a derived attribute is indicated in the Chen model by using ____.",
       "options": [
         "single line",
         "circle",
@@ -181,7 +181,7 @@ globalThis.ICT200_OBJECTIVES = {
         "A"
       ],
       "reason": "The conditions establish 1NF. The table may still have partial dependencies.",
-      "prompt": "A table that has all key attributes defined has no repeating groups, and all its attributes are dependent on the primary key, is said to be in",
+      "prompt": "A table that has all key attributes defined has no repeating groups, and all its attributes are dependent on the primary key, is said to be in ____.",
       "options": [
         "1NF",
         "2NF",
@@ -288,7 +288,7 @@ globalThis.ICT200_OBJECTIVES = {
         "B"
       ],
       "reason": "Conceptual design comes before DBMS selection, logical design and physical design.",
-      "prompt": "The first stage in the database design process is",
+      "prompt": "The first stage in the database design process is ____.",
       "options": [
         "creating the logical design",
         "creating the conceptual design",
@@ -335,7 +335,7 @@ globalThis.ICT200_OBJECTIVES = {
         "B"
       ],
       "reason": "Database design determines how the database will store and manage users’ data.",
-      "prompt": "\"The activities that focus on the design of the database structure that will be used to store and manage end-user data. \" This statement refers to",
+      "prompt": "\"The activities that focus on the design of the database structure that will be used to store and manage end-user data. \" This statement refers to ____.",
       "options": [
         "database system",
         "database design",
@@ -410,7 +410,7 @@ globalThis.ICT200_OBJECTIVES = {
         "B"
       ],
       "reason": "Every PRO_CODE is unique and none is null. PRODUCT meets the entity integrity rule.",
-      "prompt": "The PRODUCT table's primary key is PRO_CODE. The PRODUCT primary key column has no null entries, and all entries are unique. This is an example of",
+      "prompt": "The PRODUCT table's primary key is PRO_CODE. The PRODUCT primary key column has no null entries, and all entries are unique. This is an example of ____.",
       "options": [
         "referential integrity",
         "entity integrity",
@@ -440,7 +440,7 @@ globalThis.ICT200_OBJECTIVES = {
         "C"
       ],
       "reason": "Students may take several classes. Each class may have several students. This is M:N.",
-      "prompt": "\"Each STUDENT(s) may register one or more CLASS(s), and each CLASS may have one or more STUDENTs\" The above statements show a relationship of",
+      "prompt": "\"Each STUDENT(s) may register one or more CLASS(s), and each CLASS may have one or more STUDENTs\" The above statements show a relationship of ____.",
       "options": [
         "one-to-one",
         "one-to-many",
@@ -485,7 +485,7 @@ globalThis.ICT200_OBJECTIVES = {
         "B"
       ],
       "reason": "The parent key is outside the child’s primary key, so the relationship is non-identifying.",
-      "prompt": "\"Primary key of the related entity does not contain a primary key component of the parent entity\" The above statement refers to a",
+      "prompt": "\"Primary key of the related entity does not contain a primary key component of the parent entity\" The above statement refers to a ____.",
       "options": [
         "strong relationship",
         "weak relationship",
@@ -813,7 +813,7 @@ globalThis.ICT200_OBJECTIVES = {
         "D"
       ],
       "reason": "A transitive dependency can occur with a composite key or a single-field key. D is a possible case.",
-      "prompt": "Transitive dependency can exist if the table's primary key is a",
+      "prompt": "Transitive dependency can exist if the table's primary key is a ____.",
       "options": [
         "Composite entity",
         "Non-prime attribute",
@@ -1153,7 +1153,60 @@ globalThis.ICT200_OBJECTIVES = {
         "CourseCode",
         "DateRegistered"
       ],
-      "figure": "Table headed EnrollID, StudID, CourseCode and DateRegistered. EnrollID runs from 1001 to 1007 once each. Student IDs, course codes and dates repeat."
+      "figure": "Table headed EnrollID, StudID, CourseCode and DateRegistered. EnrollID runs from 1001 to 1007 once each. Student IDs, course codes and dates repeat.",
+      "table": {
+        "caption": "Enrolment records from the paper",
+        "columns": [
+          "EnrollID",
+          "StudID",
+          "CourseCode",
+          "DateRegistered"
+        ],
+        "rows": [
+          [
+            "1001",
+            "2020121211",
+            "ICT200",
+            "17-03-2023"
+          ],
+          [
+            "1002",
+            "2020121211",
+            "CSC301",
+            "17-03-2023"
+          ],
+          [
+            "1003",
+            "2020112324",
+            "ICT200",
+            "16-03-2023"
+          ],
+          [
+            "1004",
+            "2021782873",
+            "CSC301",
+            "17-03-2023"
+          ],
+          [
+            "1005",
+            "2022188291",
+            "ICT200",
+            "16-03-2023"
+          ],
+          [
+            "1006",
+            "2022188291",
+            "CSC301",
+            "17-03-2023"
+          ],
+          [
+            "1007",
+            "2022188291",
+            "CSC204",
+            "17-03-2023"
+          ]
+        ]
+      }
     },
     {
       "number": 18,
@@ -1192,7 +1245,7 @@ globalThis.ICT200_OBJECTIVES = {
         "C"
       ],
       "reason": "The DBLC treats adding entities and attributes as adaptive maintenance. (Text 9)",
-      "prompt": "Ahmad manages the database of the University of Darul Takzim. The top management requests that he add some features involving new entities and attributes. This activity is called",
+      "prompt": "Ahmad manages the database of the University of Darul Takzim. The top management requests that he add some features involving new entities and attributes. This activity is called ____.",
       "options": [
         "preventive maintenance",
         "corrective maintenance",
@@ -1239,7 +1292,7 @@ globalThis.ICT200_OBJECTIVES = {
         "D"
       ],
       "reason": "An enterprise database supports many users across departments, here more than 50.",
-      "prompt": "Enterprise database is a database that supports",
+      "prompt": "Enterprise database is a database that supports ____.",
       "options": [
         "only one user at a time.",
         "single user, running on a personal computer.",
@@ -1396,7 +1449,8 @@ globalThis.ICT200_OBJECTIVES = {
         "Hostel_ID is optional and an empty field is allowed.",
         "Hostel_ID is a required attribute and it cannot be left empty.",
         "Hostel_ID will determine HostelName, TotalResidents and WardenName."
-      ]
+      ],
+      "underline": "Hostel_ID"
     },
     {
       "number": 14,
@@ -1407,7 +1461,7 @@ globalThis.ICT200_OBJECTIVES = {
       "reason": "A weak entity needs a parent to exist. Its PK includes the parent’s PK.",
       "prompt": "Which of the following statements is TRUE about a weak entity?",
       "options": [
-        "The entity is existence-dependent; that is, jt cannot exist without the entity with which it has a relationship.",
+        "The entity is existence-dependent; that is, it cannot exist without the entity with which it has a relationship.",
         "The entity has a foreign key that is partially or totally derived from the parent entity in the relationship.",
         "The entity is existence-dependent; that is, it can exist without the entity with which it has a relationship.",
         "The weak entity inherits the primary key from its weak counterpart."
@@ -1480,7 +1534,7 @@ globalThis.ICT200_OBJECTIVES = {
         "B"
       ],
       "reason": "Repairing a known error is corrective maintenance.",
-      "prompt": "Ah Chai manages the database of the University of Bangkok. The top management has requested that he solve a system error. This activity is referred to as",
+      "prompt": "Ah Chai manages the database of the University of Bangkok. The top management has requested that he solve a system error. This activity is referred to as ____.",
       "options": [
         "Preventive maintenance",
         "Corrective maintenance",
@@ -1539,7 +1593,7 @@ globalThis.ICT200_OBJECTIVES = {
       "number": 3,
       "page": 2,
       "correct": [],
-      "reason": "OLAP tools help users analyse data. C describes a data warehouse.",
+      "reason": "OLAP tools analyse data across dimensions, such as comparing sales totals by month and region. C describes a data warehouse, which stores data prepared for analysis.",
       "prompt": "Which of the following statements BEST describes the online analytical processing (OLAP)?",
       "options": [
         "Database that supports a company's day-to-day operations.",
@@ -1721,7 +1775,7 @@ globalThis.ICT200_OBJECTIVES = {
         "C"
       ],
       "reason": "Normalization checks the structure of tables to reduce repeated data.",
-      "prompt": "A process of organizing data in a database involves evaluating and correcting table structures to minimize data redundancy is called as",
+      "prompt": "A process of organizing data in a database involves evaluating and correcting table structures to minimize data redundancy is called as ____",
       "options": [
         "indexing",
         "data modelling",
@@ -1872,7 +1926,7 @@ globalThis.ICT200_OBJECTIVES = {
       "correct": [
         "A"
       ],
-      "reason": "EMPLOYEE is the entity. The other choices describe an employee.",
+      "reason": "Employee is an entity type. HouseNumber, MenuID and Age are attributes. For example, MenuID is a field in a MENU entity.",
       "prompt": "Recognise example that is NOT an attribute in the Entity Relationship Model (ERM).",
       "options": [
         "Employee.",
@@ -2175,7 +2229,7 @@ globalThis.ICT200_OBJECTIVES = {
       "correct": [
         "A"
       ],
-      "reason": "This rule would require every employee to earn a negative salary.",
+      "reason": "A DBMS can enforce a negative salary constraint. For an ordinary payroll, requiring every salary to be below zero is an unsuitable business rule, so A is the expected choice.",
       "prompt": "Recognize the statement that is NOT a valid example of business rules.",
       "options": [
         "The employee’s salary must have values that are less than 0",

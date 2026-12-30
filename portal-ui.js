@@ -328,32 +328,63 @@
   }
   function home(out) {
     const last=S.read(lastKey,null);
-    const continuation=group(last?"Continue revising":"Start here",last?.label);
-    continuation.classList.add("portal-feature");
-    continuation.append(link(last?"Continue":"Open notes",last?"#"+last.route:"#course","button"));
-    const top=title("Introduction to Database Management");
+    const page=el("div",null,"study-home");
+    const top=el("header",null,"study-home-header");
+    top.append(el("h1","Introduction to Database Management"));
     const form=el("form",null,"portal-home-search");
+    form.setAttribute("role","search");
     const search=el("input");
     search.type="search";
-    search.placeholder="Search the hub";
-    search.setAttribute("aria-label",search.placeholder);
-    form.append(search,el("button","Search","button"));
+    search.placeholder="Search ICT200";
+    search.setAttribute("aria-label","Search ICT200");
+    const submit=el("button","Search","button");
+    submit.type="submit";
+    form.append(search,submit);
     form.onsubmit=event=>{
       event.preventDefault();
       S.setItem("ict200-portal-search",search.value.trim());
       location.hash="#search";
     };
     top.append(form);
-    top.classList.add("portal-home-title");
-    const grid=el("div",null,"portal-grid portal-home-grid");
-    for(const item of [
-      ["ERD Studio","Build and check an ERD or EERD.","#erd","diagram"],
-      ["Normalization","Work from UNF to 3NF.","#normalize","layers"],
-      ["SQL Studio","Write queries and compare results.","#sql","sql"]
-    ]) grid.append(shortcut(...item));
-    out.append(top,continuation,el("h2","Practice studios","portal-home-heading"),grid);
+    page.append(top);
+    if(last?.route && last.label){
+      const resume=link("","#"+last.route,"study-resume");
+      const badge=el("span",null,"study-resume-icon");
+      badge.append(icon("review"));
+      const label=el("span",null,"study-resume-label");
+      label.append(el("small","Last activity"),el("strong",last.label));
+      resume.append(badge,label,el("span","Resume →","study-resume-action"));
+      page.append(resume);
+    }
+    const destinations=el("nav",null,"study-destinations");
+    destinations.setAttribute("aria-label","Study resources");
+    for(const [name,description,url,iconName,theme] of [
+      ["Objective Practice","160 past Part A questions","#objectives","assessment","objective"],
+      ["Lecture Notes","Browse lecture chapters","#course","notes","notes"],
+      ["Practice","Studios and chapter checks","#practice","practice","practice"],
+      ["Past Exams","Papers and suggested schemes","#exams","exams","papers"]
+    ]){
+      const item=shortcut(name,description,url,iconName);
+      item.dataset.destination=theme;
+      destinations.append(item);
+    }
+    page.append(destinations);
+    const studios=el("div",null,"study-studios");
+    studios.append(el("h2","Practice studios"));
+    const studioLinks=el("nav",null,"study-studio-links");
+    studioLinks.setAttribute("aria-label","Practice studios");
+    for(const [name,href,symbol] of [
+      ["ERD Studio","#erd","diagram"],["Normalization","#normalize","layers"],["SQL Studio","#sql","sql"]
+    ]){
+      const entry=link("",href);
+      entry.append(icon(symbol),el("span",name));
+      studioLinks.append(entry);
+    }
+    studios.append(studioLinks);
     const misses=Object.keys(S.read(errorKey,{})).length;
-    out.append(strip(link(misses?"Review mistakes ("+misses+")":"Review mistakes","#mistakes")));
+    if(misses)studios.append(link("Review mistakes ("+misses+")","#mistakes","study-mistakes"));
+    page.append(studios);
+    out.append(page);
   }
   const legacyChapter=[null,"ch1","ch1","ch2","ch2","ch3","ch3","ch4","ch4","ch4","ch4","ch5","ch5","ch6","course"];
   function noteTopics(key,active) {

@@ -263,9 +263,14 @@
       const marks=t.match(/ \(\d+ marks\)$/);
       return marks?'<p>'+annotate(t.slice(0,marks.index),ex)+'<strong class="source-marks">'+esc(marks[0])+'</strong></p>':paragraph(t);
     }).join("");
-    return '<details class="source-paper" '+(open?'open':'')+'><summary>Original exercise</summary>'+legend(ex)+
-      '<div class="source-body">'+narrative+'</div><section class="source-tasks"><h2>Questions</h2>'+
-      (water?paragraph(ex.scenario.at(-1)):'')+tasks+'</section></details>';
+    const assumptions = ex.assumptions
+      ? '<details class="erd-disclosure erd-model-assumptions"><summary>Model assumptions</summary>'+
+        '<div class="erd-disclosure-body"><p>'+annotate(ex.assumptions,ex)+'</p></div></details>'
+      : '';
+    return '<details class="source-paper erd-disclosure" '+(open?'open':'')+'><summary>Original exercise</summary>'+
+      '<div class="erd-disclosure-body">'+legend(ex)+'<div class="source-body">'+narrative+'</div>'+
+      '<section class="source-tasks"><h2>Questions</h2>'+
+      (water?paragraph(ex.scenario.at(-1)):'')+tasks+'</section>'+assumptions+'</div></details>';
   }
   for(const c of window.ICT200_EXAMS) lessons[c.id]={title:c.title,steps:window.ICT200_ARCHIVE.titles(c).map(t=>[t])};
   const questions=window.ICT200_ERD.questions;
@@ -290,14 +295,6 @@
     };
     collections.replaceChildren(picker,list);
     paint();
-  }
-  function questionNav(q){
-    const i=questions.indexOf(q);
-    function link(other,label,cls){
-      return other?'<a class="'+cls+'" href="'+workedLink(other.parts[0])+'"><small>'+label+'</small><strong>'+esc(other.title)+'</strong></a>':"";
-    }
-    return '<nav class="question-nav" aria-label="Questions">'+link(questions[i-1],"← Previous question","previous-question")+
-      link(questions[i+1],"Next question →","next-question")+'</nav>';
   }
   function stepHTML(ex,i){
     if(ex.archive)return window.ICT200_ARCHIVE.step(ex,i);
@@ -438,7 +435,8 @@
       '</select></label>'+stepHTML(ex,index)+
       '<div class="controls"><button type="button" id="prev">Previous step</button><button type="button" id="next" class="next">Next step</button></div>'+
       (parts && index===lesson.steps.length-1 && id===question.parts[0]?'<a class="continue-part" href="'+workedLink(question.parts[1])+'">Continue to part (b) →</a>':'')+
-      '</div></div>'+questionNav(question);
+      '</div></div>';
+    root.append(window.ICT200_ERD.questionNavigation(question, workedLink));
     root.classList.toggle("has-worked-diagram",Boolean(root.querySelector(".step :is(.diagram,.arc-figure)")));
     const passage=root.querySelector(".source-paper");
     if(passage){
@@ -468,7 +466,7 @@
         } else step.scrollIntoView({block:"start"});
         questionButton.focus({preventScroll:true});
       };
-      passage.append(returnButton);
+      passage.querySelector(".erd-disclosure-body").append(returnButton);
     }
     const navigation = window.ICT200_ERD.navigationBar(question,id,lesson.steps,index);
     navigation.append(hintControl());

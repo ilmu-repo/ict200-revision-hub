@@ -45,7 +45,7 @@
       controls.classList.add("v5-erd-views");
       const navigation=document.querySelector(".portal-erd-tabs");
       if(navigation){
-        navigation.prepend(controls);
+        navigation.querySelector(".portal-erd-mode-group").prepend(controls);
         navigation.addEventListener("click",event=>{
           if(event.target.closest(".v5-erd-views button"))return;
           if(event.target.closest("a[aria-current]")) controls.lastElementChild.click();

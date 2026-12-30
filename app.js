@@ -44,15 +44,28 @@
   }
   function erdView(id,view,spec,explicitStep,adapted=false) {
     const library=el("nav","portal-erd-tabs");
-    library.setAttribute("aria-label","Exercise views");
-    const back=portal.link("← Question list","#erd","portal-erd-back");
-    const practise=portal.link("Practise","","button secondary");
-    const worked=portal.link("Worked answer","","button secondary");
+    library.setAttribute("aria-label","ERD workspace");
+    const back=portal.link("","#erd","portal-erd-back");
+    back.setAttribute("aria-label","ERD question library");
+    const arrow=el("span","erd-back-icon","←");
+    arrow.setAttribute("aria-hidden","true");
+    back.append(arrow,el("span","erd-back-label","ERD library"));
+    const modes=el("div","portal-erd-mode-group");
+    modes.setAttribute("role","group");
+    modes.setAttribute("aria-label","Exercise views");
+    const practise=portal.link("Practise","","portal-erd-mode");
+    const worked=portal.link("Worked answer","","portal-erd-mode");
+    let libraryCase=id;
+    back.addEventListener("click",()=>{
+      const question=erd.questions.find(item=>item.parts.includes(libraryCase));
+      if(!question)return;
+      const position=store.read("ict200-erd-list-location",null);
+      store.setItem("ict200-erd-collection",question.section);
+      if(position?.id!==libraryCase)
+        store.write("ict200-erd-list-location",{id:question.parts[0],scroll:0});
+    });
     function links(caseId,step) {
-      const metadata=window.ICT200_CATALOG.exams.find(item=>item.id===caseId);
-      const libraryOrigin=store.read("ict200-erd-library-origin",{});
-      back.href=libraryOrigin[caseId]?"#erd":metadata?"#exams/"+metadata.code:"#erd";
-      back.textContent=back.hash==="#erd"?"← Question list":"← Exam papers";
+      libraryCase=caseId;
       practise.href="#erd/"+caseId;
       worked.href="#erd/"+caseId+"/answer/"+step;
     }
@@ -60,7 +73,8 @@
     const isAnswer=view==="answer";
     links(id,step);
     (isAnswer?worked:practise).setAttribute("aria-current","page");
-    library.append(back,practise,worked);
+    modes.append(practise,worked);
+    library.append(back,modes);
     app.append(library);
     if(!isAnswer){
       portal.remember("erd/"+id,spec.title);

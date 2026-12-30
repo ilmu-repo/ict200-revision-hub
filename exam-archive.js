@@ -2,15 +2,15 @@
   "use strict";
   const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const titles=c=>c.walk.map(stage=>stage.title);
-  function paper(c,open,colour=true){ if(c.adapted)return '<details class="source-paper" '+(open?'open':' ')+'><summary>Practice scenario · '+esc(c.ref)+'</summary>'+c.prompt.map(x=>'<p>'+esc(x)+'</p>').join("")+'</details>';
+  function paper(c,open,colour=true){ if(c.adapted)return '<details class="source-paper erd-disclosure" '+(open?'open':' ')+'><summary>Practice scenario · '+esc(c.ref)+'</summary><div class="erd-disclosure-body">'+c.prompt.map(x=>'<p>'+esc(x)+'</p>').join("")+'</div></details>';
     const marks=src=>colour?(globalThis.ICT200_EVIDENCE?.[src]||[]).map(([k,x,y,w,h])=>'<i aria-hidden="true" class="arc-'+k+'" style="left:'+x+'%;top:'+y+'%;width:'+w+'%;height:'+h+'%"></i>').join(''):'';
     const legend=colour?'<p class="arc-legend"><span class="arc-entity">Entity</span> <span class="arc-attr">Attribute or key</span> <span class="arc-subtype">Relationship or subtype</span> <span class="arc-rule">Participation</span>'+(c.hierarchy.length?' <span class="arc-bars">Completeness</span>':'')+'</p>':"";
     const equivalent=globalThis.ICT200_EXAM_TEXT?.[c.id];
     const paragraphs=equivalent?.text.trim().split(/\n+/).map(s=>'<p>'+marked(s,c)+'</p>').join("") ?? "";
     const figure=equivalent?.figure?'<section class="arc-readable-figure"><h3>Figure in words</h3>'+equivalent.figure.trim().split(/\n+/).map(s=>'<p>'+esc(s)+'</p>').join("")+'</section>':"";
-    return '<details class="source-paper archive-paper" '+(open?'open':'')+'><summary>Read the original exercise</summary><p class="arc-source-ref">'+esc(c.term)+' · '+esc(c.ref)+' · '+(c.pages.length>1?'pp. ':'p. ')+c.pages.map(p=>p[0]).join('–')+'</p>'+
+    return '<details class="source-paper archive-paper erd-disclosure" '+(open?'open':'')+'><summary>Read the original exercise</summary><div class="erd-disclosure-body"><p class="arc-source-ref">'+esc(c.term)+' · '+esc(c.ref)+' · '+(c.pages.length>1?'pp. ':'p. ')+c.pages.map(p=>p[0]).join('–')+'</p>'+
       paragraphs+figure+'<details class="arc-scans" '+(equivalent?'':'open')+'><summary>Printed pages</summary>'+legend+
-      c.images.map((src,i)=>'<a class="source-scan" href="'+src+'" target="_blank" rel="noopener"><img loading="lazy" src="'+src+'" alt="'+esc(c.title)+' · open printed question, page '+c.pages[i][0]+' in a new tab">'+marks(src)+'</a>').join("")+'</details></details>';
+      c.images.map((src,i)=>'<a class="source-scan" href="'+src+'" target="_blank" rel="noopener"><img loading="lazy" src="'+src+'" alt="'+esc(c.title)+' · open printed question, page '+c.pages[i][0]+' in a new tab">'+marks(src)+'</a>').join("")+'</details></div></details>';
   }
   const list=items=>'<ul class="teaching-points">'+items.map(x=>'<li>'+x+'</li>').join("")+'</ul>';
   function marked(s,c){
@@ -112,12 +112,12 @@
         '<label><input type="radio" name="rule-'+i+'" data-rule="'+i+'" value="'+esc(choice)+'" '+(state.responses[i]===choice?'checked':'')+'> '+esc(choice)+'</label>').join("")+'<small aria-live="polite"></small></fieldset>').join("")+
       '<button type="button" class="button secondary arc-check-rules">Check answers</button><p role="status" class="arc-rule-status"></p></details>':'';
     const decisions=Object.values(c.rules || {});
-    const assumptions=decisions.length?'<details class="arc-guidance"><summary>Worked-model assumptions and guidance</summary>'+list(decisions.map(s=>marked(s,c)))+'</details>':'';
+    const assumptions=decisions.length?'<details class="arc-guidance erd-disclosure erd-model-assumptions"><summary>Model assumptions and guidance</summary><div class="erd-disclosure-body">'+list(decisions.map(s=>marked(s,c)))+'</div></details>':'';
     const hintSwitch='<label class="erd-hint-switch"><input type="checkbox" class="arc-toggle"> Colour hints</label>';
     const advice='<p>Drag a tile to an outlined space, or select a tile and then its target. Check each group as you build the diagram.</p>'+
       '<button type="button" class="button secondary arc-clear">Clear stage</button>';
     root.innerHTML='<h1 class="erd-title">'+esc(c.title)+'</h1><div class="erd-study-grid"><div class="erd-study-question">'+paper(c,matchMedia("(min-width: 960px)").matches)+
-      '<details class="erd-short-help"><summary>Tile help and stage tools</summary>'+advice+assumptions+'</details></div><div class="arc-practice">'+ruleForm+
+      '<details class="erd-short-help erd-disclosure"><summary>Tile help and diagram tools</summary><div class="erd-disclosure-body erd-tools-body">'+advice+assumptions+'</div></details></div><div class="arc-practice">'+ruleForm+
       (c.reading?'<details class="arc-extension"><summary>Optional diagram practice</summary>':'')+
       '<div class="erd-workbench erd-individual arc-workbench">'+
       '<section class="erd-palette"><div class="erd-bank-heading"><label class="erd-group-label">Tile group <select class="arc-stage erd-group-select"></select></label>'+hintSwitch+'</div>'+

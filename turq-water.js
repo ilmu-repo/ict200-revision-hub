@@ -35,8 +35,9 @@
   const assumptions = "For this worked model, each account covers one customer and one physical unit. A unit belongs to one model and can be rented again later. Allow a model, unit, customer or agent to be registered before its first related record. Take the required payment package to mean one choice per rental.";
   const steps = [
     ["Separate the model from the unit","Product identity","rental account number and product serial number","If two filters are the same model, how can we tell them apart?",[
-      "PRODUCT_MODEL stores MODEL_ID, MODEL_NAME, DESCRIPTION and WATER_CAPACITY. Underline MODEL_ID.",
-      "Give each physical PRODUCT_UNIT its own SERIAL_NO. Its MODEL_ID references PRODUCT_MODEL.MODEL_ID. One model may describe many units."
+      "Two filters of the same type share the model name, description and capacity. Store MODEL_NAME, DESCRIPTION and WATER_CAPACITY in PRODUCT_MODEL. MODEL_ID is the PK of that record.",
+      "SERIAL_NO is the PK of PRODUCT_UNIT. It identifies one physical filter even when several filters share a model.",
+      "Store MODEL_ID as an FK on PRODUCT_UNIT. Each unit belongs to one model, and several units can refer to that same model."
     ],1],
     ["Identify the two people","People and identifiers","name, IC number, address, phone number, email, and occupation","Whose details belong in each record?",[
       "CUSTOMER uses IC_NO as its PK. Add NAME, ADDRESS, PHONE, EMAIL and OCCUPATION.",
