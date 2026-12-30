@@ -142,7 +142,7 @@
       if(route!=="assessments" && route!=="settings")destinations.append(destination(route,label));
     }
     destinations.append(destination("assessments","Assessments"),destination("settings","Settings"),
-      destination("labs","SQL lab guides"),university());
+      destination("labs","SQL lab guides"));
     const menu=button("Menu",()=>setMenu(destinations.hidden),"portal-menu");
     menu.setAttribute("aria-expanded","false");
     menu.setAttribute("aria-controls",destinations.id);
@@ -353,7 +353,7 @@
     ]) grid.append(shortcut(...item));
     out.append(top,continuation,el("h2","Practice studios","portal-home-heading"),grid);
     const misses=Object.keys(S.read(errorKey,{})).length;
-    out.append(strip(link(misses?"Review mistakes ("+misses+")":"Review mistakes","#mistakes"),university("ICT200 on UFUTURE")));
+    out.append(strip(link(misses?"Review mistakes ("+misses+")":"Review mistakes","#mistakes")));
   }
   const legacyChapter=[null,"ch1","ch1","ch2","ch2","ch3","ch3","ch4","ch4","ch4","ch4","ch5","ch5","ch6","course"];
   function noteTopics(key,active) {
