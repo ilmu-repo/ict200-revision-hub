@@ -461,22 +461,16 @@
         }
       });
     }
-    if(m.id==="sql"){
-      const refresher=el("details","erd-refresher");
-      refresher.append(el("summary",null,"SQL refresher and THEMEPARKDB checkpoints"));
-      app.append(refresher);
-      renderModulePractice(m,refresher);
-    } else if(m.id!=="erd") renderModulePractice(m,app);
+    if(m.id!=="erd" && m.id!=="sql") renderModulePractice(m,app);
   }
-  function renderErdRefresher(selection) {
-    const module=DATA.modules.find(item=>item.id==="erd");
-    const route="course/erd-refresher";
+  function renderLectureRefresher(route,refresher,selection) {
+    const module=DATA.modules.find(item=>item.id===refresher.module);
     const active=choiceIndex(selection,null,module.exercises.length);
     const checkpointRoute=route+"/"+(active+1);
     const trail=portal.link("← Lecture notes","#course","portal-back");
-    app.append(portal.title("ERD refresher and checkpoints",null,trail));
-    const body=el("div","erd-lecture-refresher");
-    const tips=el("ol","erd-refresher-tips");
+    app.append(portal.title(refresher.title,null,trail));
+    const body=el("div","lecture-refresher");
+    const tips=el("ol","lecture-refresher-tips");
     for (const {heading,body:text} of module.steps) {
       const item=el("li");
       item.append(el("strong",null,heading),el("p",null,text));
@@ -484,18 +478,35 @@
     }
     const recap=portal.disclosure("Refresher notes",tips);
     recap.open=matchMedia("(min-width: 861px)").matches;
-    const checks=el("section","erd-refresher-checks");
-    checks.setAttribute("aria-label","ERD checkpoints");
+    if(module.code)recap.append(refresherQuery(module.code));
+    const checks=el("section","lecture-refresher-checks");
+    checks.setAttribute("aria-label",refresher.topic+" practice");
     checks.append(renderModuleCheckpoint(module,active,checkpointRoute),
-      pageControls(active,module.exercises.length,route,"ERD checkpoints"));
+      pageControls(active,module.exercises.length,route,refresher.topic+" checkpoints"));
     body.append(recap,checks);
-    app.append(body,portal.link("Open ERD Studio","#erd","button secondary erd-refresher-studio"));
-    portal.remember(checkpointRoute,"ERD refresher · Checkpoint "+(active+1));
+    app.append(body,portal.link("Open "+refresher.studio,refresher.href,"button secondary lecture-refresher-studio"));
+    portal.remember(checkpointRoute,refresher.topic+" refresher · Checkpoint "+(active+1));
+  }
+  function refresherQuery(sql) {
+    const example=el("section","lecture-refresher-example");
+    const code=el("pre","codebox");
+    const keywords=new Set(["SELECT","FROM","ORDER BY"]);
+    let end=0;
+    for(const token of sql.matchAll(/\b(?:ORDER BY|SELECT|FROM|DESC|TICKET_PRICE|TICKET_NO|TICKET)\b/g)){
+      code.append(sql.slice(end,token.index));
+      const word=token[0];
+      const style=keywords.has(word)?"kw":word==="DESC"?"order":"name";
+      code.append(el("span",style,word));
+      end=token.index+word.length;
+    }
+    code.append(sql.slice(end));
+    example.append(el("h2",null,"Example query"),code,
+      el("p","muted","The Result Grid shows ticket numbers and prices, with the highest price first."));
+    return example;
   }
   function renderModulePractice(m,panel){
     const note=el("div","note-strip");note.append(el("strong",null,"How to use this: "),document.createTextNode("Read each short step, then try the checkpoint. For full worked examples, use the matching ICT200 lab/lecture handout."));panel.append(note);
     m.steps.forEach((s,i)=>{const box=card("step");box.append(el("span","step-number",String(i+1)),el("h2",null,s.heading),el("p",null,s.body));panel.append(box);});
-    if(m.code){const title=el("h2",null,"One statement, one clear layout");title.style.marginTop="27px";panel.append(title);const code=el("pre","codebox");const lines=m.code.split("\n");lines.forEach((line,i)=>{if(i)code.append(document.createTextNode("\n"));let last=0;const tokens=/\bORDER BY\b|\bSELECT\b|\bFROM\b|\bDESC\b|\bTICKET_PRICE\b|\bTICKET_NO\b|\bTICKET\b/g;for(const hit of line.matchAll(tokens)){code.append(document.createTextNode(line.slice(last,hit.index)));const word=hit[0],cls=word==="DESC"?"order":/^(SELECT|FROM|ORDER BY)$/.test(word)?"kw":"name";code.append(el("span",cls,word));last=hit.index+word.length;}code.append(document.createTextNode(line.slice(last)));});panel.append(code);panel.append(el("p","muted tiny","In MySQL Workbench, select THEMEPARKDB before running this example. Compare the Result Grid and Action Output."));}
     const head=el("div","section-head");head.append(el("h2",null,"Try it yourself"),el("span","muted tiny","Three checkpoints · retry as needed"));panel.append(head);
     m.exercises.forEach((_,index)=>panel.append(renderModuleCheckpoint(m,index)));
     const a=el("a","button secondary","← Overview");a.href="#home";const row=el("div","button-row");row.append(a);panel.append(row);
@@ -614,9 +625,10 @@
       if(token!==generation)return;
       app.replaceChildren();
     }
-    if(route==="course" && exerciseId==="erd-refresher"){
-      renderErdRefresher(view);
-      document.title="ERD refresher and checkpoints · ICT200";
+    if(route==="course" && Object.hasOwn(portal.lectureRefreshers,exerciseId)){
+      const refresher=portal.lectureRefreshers[exerciseId];
+      renderLectureRefresher(route+"/"+exerciseId,refresher,view);
+      document.title=refresher.title+" · ICT200";
       finish();
       return;
     }

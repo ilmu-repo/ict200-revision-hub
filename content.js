@@ -122,7 +122,7 @@ window.ICT200_CONTENT = {
       ],
       exercises:[
         {prompt:"You want all ticket numbers from TICKET. Which two clauses identify the columns and table?", choices:["SELECT TICKET_NO and FROM TICKET","WHERE TICKET_NO and GROUP BY TICKET","ORDER BY TICKET_NO and JOIN TICKET"], correct:0, explanation:"SELECT names the output column; FROM names the table."},
-        {prompt:"List ticket numbers and prices from TICKET, highest price first. Which clause sorts the result?", choices:["WHERE TICKET_PRICE DESC","ORDER BY TICKET_PRICE DESC","GROUP BY TICKET_PRICE DESC"], correct:1, explanation:"ORDER BY sorts rows. The sample statement above shows the full query."},
+        {prompt:"List ticket numbers and prices from TICKET, highest price first. Which clause sorts the result?", choices:["WHERE TICKET_PRICE DESC","ORDER BY TICKET_PRICE DESC","GROUP BY TICKET_PRICE DESC"], correct:1, explanation:"ORDER BY sorts rows. The example in Refresher notes shows the full query."},
         {prompt:"After a SELECT query runs in MySQL Workbench, where should you look for its returned rows?", choices:["Result Grid","Only the Schemas list","Only the Action Output duration"], correct:0, explanation:"Result Grid displays returned rows; Action Output reports execution status and errors."}
       ],
       code:"SELECT TICKET_NO,\n       TICKET_PRICE\nFROM TICKET\nORDER BY TICKET_PRICE DESC;"

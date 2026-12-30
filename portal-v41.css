@@ -167,7 +167,6 @@ body > .skip-link:focus {transform:none;}
 #app .portal-list li > a:only-child:not(.portal-resource) {display:flex;align-items:center;min-height:44px;}
 #app .norm-report-body > a {display:inline-flex;align-items:center;min-height:44px;}
 #app .sql-references a, #app .sql-studio a:not([class]), #app .sql-studio a[class=""] {display:inline-flex;align-items:center;min-height:44px;}
-#app .erd-refresher > summary {min-height:44px;align-content:center;}
 #app.portal-chapter {max-width:calc(70ch + 17.5rem);margin-inline:auto;}
 #app .button.secondary:not([aria-pressed=true]):not([aria-current]) {border-color:var(--portal-control);}
 #app .portal-warning .button.secondary {border-color:currentColor;}

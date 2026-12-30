@@ -767,54 +767,63 @@ html[data-look] body.erd-studio-page .erd-title{font-family:var(--v5-face);color
   outline:2px solid var(--portal-link);
   outline-offset:2px;
 }
-#app .lecture-refresher-shortcut {
+.lecture-refresher-links {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:.5rem;
   margin:.15rem 0 .75rem;
+}
+#app .lecture-refresher-shortcut {
   border-color:var(--portal-control);
   background:var(--portal-soft);
 }
 #app .lecture-refresher-link { margin-block-start:.7rem }
-.erd-lecture-refresher {
+.lecture-refresher {
   display:grid;
   grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);
   align-items:start;
   gap:.8rem;
 }
-#app .erd-lecture-refresher > details {
+#app .lecture-refresher > details {
   margin:0;
   padding:0;
   overflow:hidden;
   background:var(--portal-panel);
 }
-#app .erd-lecture-refresher > details > summary {
+#app .lecture-refresher > details > summary {
   min-height:44px;
   padding:.6rem .8rem;
   -webkit-tap-highlight-color:transparent;
   background:var(--portal-soft);
   color:var(--portal-link);
 }
-#app .erd-lecture-refresher > details[open] > summary { border-bottom:1px solid var(--portal-line) }
-.erd-refresher-tips {
+#app .lecture-refresher > details[open] > summary { border-bottom:1px solid var(--portal-line) }
+.lecture-refresher-tips {
   margin:.65rem 0 .8rem;
   padding-inline:2rem .85rem;
 }
-.erd-refresher-tips li + li { margin-block-start:.65rem }
-.erd-refresher-tips p { margin:.17rem 0 0;line-height:1.53 }
-.erd-refresher-checks { min-width:0 }
-#app .erd-refresher-checks .module-practice {
+.lecture-refresher-tips li + li { margin-block-start:.65rem }
+.lecture-refresher-tips p { margin:.17rem 0 0;line-height:1.53 }
+.lecture-refresher-checks { min-width:0 }
+#app .lecture-refresher-checks .module-practice {
   margin:0;
   padding:.8rem;
   border-radius:.75rem;
 }
-#app .erd-refresher-checks h2 { margin:.15rem 0 .65rem;font-size:clamp(1rem,3.5vw,1.23rem);line-height:1.4 }
-#app .erd-refresher-checks .choice {
+#app .lecture-refresher-checks h2 { margin:.15rem 0 .65rem;font-size:clamp(1rem,3.5vw,1.23rem);line-height:1.4 }
+#app .lecture-refresher-checks .choice {
   align-items:center;
   min-height:44px;
   padding:.45rem .62rem;
   line-height:1.4;
 }
-#app .erd-refresher-checks .choice input { flex:none;margin:0 }
-#app .erd-refresher-checks .checkpoint-completed { margin:.5rem 0 0 }
-#app .erd-refresher-studio { margin-top:.6rem }
+#app .lecture-refresher-checks .choice input { flex:none;margin:0 }
+#app .lecture-refresher-checks .checkpoint-completed { margin:.5rem 0 0 }
+#app .lecture-refresher-studio { margin-top:.6rem }
+.lecture-refresher-example { margin:.68rem .85rem .85rem }
+#app .lecture-refresher-example h2 { margin:0 0 .4rem;font-size:1rem }
+#app .lecture-refresher-example .codebox { margin:0 0 .44rem;font-size:.88rem;padding:.55rem .65rem }
+.lecture-refresher-example p { margin:0;font-size:.86rem;line-height:1.45 }
 
 .study-mistakes svg { width:1rem;height:1rem;flex:none }
 .study-mistake-count {
@@ -844,7 +853,7 @@ html[data-look] body.erd-studio-page .erd-title{font-family:var(--v5-face);color
 }
 #app .review-item:hover { border-color:var(--portal-accent);background:var(--portal-soft) }
 #app .review-item:focus-visible,
-#app .erd-lecture-refresher summary:focus-visible { outline:2px solid var(--portal-link);outline-offset:2px }
+#app .lecture-refresher summary:focus-visible { outline:2px solid var(--portal-link);outline-offset:2px }
 .review-item-label { display:grid;gap:.15rem;min-width:0;overflow-wrap:anywhere;line-height:1.38 }
 .review-item-label small { color:var(--portal-muted);font-size:.75rem;font-weight:660 }
 .review-item-label strong { font-size:.91rem;font-weight:700 }
@@ -859,7 +868,13 @@ html[data-look] body.erd-studio-page .erd-title{font-family:var(--v5-face);color
 }
 
 @media(max-width:860px) {
-  .erd-lecture-refresher { grid-template-columns:minmax(0,1fr);gap:.55rem }
+  .lecture-refresher { grid-template-columns:minmax(0,1fr);gap:.55rem }
+}
+@media(max-width:620px) {
+  .lecture-refresher-links { grid-template-columns:minmax(0,1fr);gap:.38rem }
+}
+@media(max-width:420px) {
+  .lecture-refresher-shortcut .portal-shortcut-copy .portal-muted { display:none }
 }
 @media(max-width:380px) {
   .review-toolbar { align-items:stretch;flex-direction:column;gap:.3rem }

@@ -85,7 +85,6 @@ html[data-look=night] .erd-collection a{color:#d0e0f0}
 html[data-look=night] .erd-collection a:hover,html[data-look=night] .erd-collection a:focus-visible{background:#2e2515}
 html[data-look=night] .erd-collection small,html[data-look=night] .erd-question-source{color:#f0d5c7}
 html[data-look=night] .erd-question-nav a,html[data-look=night] .erd-part-nav a{color:#d0e0f0}
-html[data-look=night] .erd-refresher{border-top:1px solid #816f56}
 @media  (max-width:650px) {}
 @media  (pointer:coarse) {}
 html[data-look=night] .erd-hub-nav{background:#523f1a;color:#d0e0f0;border-bottom:1px solid #816f56}

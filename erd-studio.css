@@ -428,8 +428,6 @@
 .erd-question-nav a,.erd-part-nav a { color:#172e46; text-underline-offset:.2em; padding:.3rem 0; }
 .erd-question-nav a:first-child { margin-right:auto; }
 .erd-part-nav [aria-current] { font-weight:750; text-decoration-thickness:3px; }
-.erd-refresher { padding:1rem 0; border-top:1px solid #bdb3a4; }
-.erd-refresher summary { font-weight:650; cursor:pointer; }
 .erd-workspace .erd-scenario { font-size:1.0625rem; line-height:1.6; }
 .erd-workspace .erd-board-hierarchy .erd-hierarchy { max-width:60rem; }
 @container (min-width: 940px) {

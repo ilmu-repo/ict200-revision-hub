@@ -2,7 +2,19 @@
 (() => {
   const D = window.ICT200_CATALOG;
   const S = window.ICT200_STORE;
-  const refresherRoute = "#course/erd-refresher";
+  const lectureRefreshers = {
+    "erd-refresher":{
+      topic:"ERD",title:"ERD refresher and checkpoints",module:"erd",icon:"diagram",
+      summary:"Review relationships and try three short questions.",studio:"ERD Studio",href:"#erd",
+      terms:"entities relationship cardinality connectivity M:N associative entity"
+    },
+    "sql-refresher":{
+      topic:"SQL",title:"SQL refresher and THEMEPARKDB checkpoints",module:"sql",icon:"sql",
+      summary:"Review SQL clauses and Workbench outputs.",studio:"SQL Studio",href:"#sql/themepark",
+      terms:"MySQL Workbench SELECT FROM WHERE ORDER BY Result Grid Action Output"
+    }
+  };
+  const refresherRoute = id => "#course/" + id;
   const navItems = [["course","Lecture notes"],["practice","Practice"],["exams","Past exams"],["assessments","Assessments"]];
   const lastKey = "ict200-portal-last";
   const errorKey = "ict200-portal-mistakes";
@@ -34,10 +46,12 @@
       sub:"Practice · Part A",terms:"multiple choice MCQ "+e.code})),
     D.normalizations.map(e => ({title:e.title,url:"#normalize/"+e.code,sub:"Normalization · "+e.term,terms:"3NF UNF dependency PK "+e.code})),
     window.ICT200_CONTENT.chapters.map(c => ({title:c.title,url:"#"+c.id,sub:chapterTitle(c.id),terms:c.summary+" "+c.focus.join(" ")})),
+    Object.entries(lectureRefreshers).map(([id,item])=>({
+      title:item.title,url:refresherRoute(id),sub:"Lecture notes",terms:item.terms
+    })),
     [
       {title:"Tables and keys",url:"#ch3/notes/tables-and-keys",sub:"Chapter 3 · Lecture notes",terms:"primary key foreign key PK FK relational integrity"},
       {title:"Extended ERD",url:"#ch4/extended",sub:"Chapter 4-2",terms:"EERD overlapping disjoint completeness subtype"},
-      {title:"ERD refresher and checkpoints",url:refresherRoute,sub:"Lecture notes",terms:"ERD entities relationship cardinality connectivity M:N associative entity"},
       {title:"Group project forms and rubric",url:"#assessments/project",sub:"Assessment",terms:"cover page proposal presentation checklist declaration"},
       {title:"Set up MySQL Workbench",url:"#labs/1",sub:"SQL lab guide",terms:"install connection setup"},
       {title:"SQL Studio",url:"#sql",sub:"Practice",terms:"select DDL DML lab test group by query"},
@@ -412,7 +426,7 @@
     exampleBlock.append(el("strong","Example"),el("p",example));
     contents.append(exampleBlock);
     if(key==="ch4" || key==="extended"){
-      contents.append(link("ERD refresher and checkpoints",refresherRoute,"button secondary lecture-refresher-link"));
+      contents.append(link(lectureRefreshers["erd-refresher"].title,refresherRoute("erd-refresher"),"button secondary lecture-refresher-link"));
     }
     wrap.append(side,contents);
     return wrap;
@@ -420,7 +434,7 @@
   function chapters(out,activity) {
     out.append(title(activity?"Chapter practice":"Lecture notes",activity?
       "Choose a chapter for short questions and flashcards.":
-      "Choose a chapter or revisit the ERD basics."));
+      "Choose a chapter or review the ERD and SQL basics."));
     const grid=el("div",null,"portal-grid portal-chapter-grid");
     for(const c of window.ICT200_CONTENT.chapters) {
       const route="#"+c.id+(activity?"/questions":"/notes");
@@ -431,9 +445,14 @@
       }
     }
     if(!activity){
-      const refresher=shortcut("ERD refresher and checkpoints","Review relationships and try three short questions.",refresherRoute,"diagram");
-      refresher.classList.add("lecture-refresher-shortcut");
-      out.append(refresher);
+      const refreshers=el("nav",null,"lecture-refresher-links");
+      refreshers.setAttribute("aria-label","Lecture refreshers");
+      for(const [id,item] of Object.entries(lectureRefreshers)){
+        const refresher=shortcut(item.title,item.summary,refresherRoute(id),item.icon);
+        refresher.classList.add("lecture-refresher-shortcut");
+        refreshers.append(refresher);
+      }
+      out.append(refreshers);
     }
     out.append(grid);
   }
@@ -605,12 +624,13 @@
       erd:"ERD Studio",
       sql:"SQL Studio",
       normalize:"Normalization",
-      normalization:"Normalization",
-      course:"ERD refresher"
+      normalization:"Normalization"
     };
     const attempts=Object.entries(S.read(errorKey,{})).reverse().map(([route,label])=>{
-      const family=route.split("/")[0];
-      return {route,label,category:categories[family] || "Chapter checks"};
+      const [family,activity]=route.split("/");
+      const refresher=family==="course" && lectureRefreshers[activity];
+      const category=refresher ? refresher.topic+" refresher" : categories[family] || "Chapter checks";
+      return {route,label,category};
     });
     const back=attempts.length?link("← Practice","#practice","portal-back"):null;
     out.append(title("Review mistakes",null,back));
@@ -727,5 +747,5 @@
     document.title=(out.querySelector("h1")?.textContent || "Revision hub")+" · ICT200";
     return true;
   }
-  window.ICT200_PORTAL={header,markNav,render,noteTopics,remember,syncRoute,miss,resolve,assisted,isAssisted,reviewed,recordPass,progress,progressLabels,el,link,button,group,title,list,strip,resource,disclosure,slug,noteRoute,chapterTitle,topicRoute};
+  window.ICT200_PORTAL={header,markNav,render,noteTopics,lectureRefreshers,remember,syncRoute,miss,resolve,assisted,isAssisted,reviewed,recordPass,progress,progressLabels,el,link,button,group,title,list,strip,resource,disclosure,slug,noteRoute,chapterTitle,topicRoute};
 })();
