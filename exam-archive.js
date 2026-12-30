@@ -4,12 +4,12 @@
   const titles=c=>c.walk.map(stage=>stage.title);
   function paper(c,open,colour=true){ if(c.adapted)return '<details class="source-paper erd-disclosure" '+(open?'open':' ')+'><summary>Practice scenario · '+esc(c.ref)+'</summary><div class="erd-disclosure-body">'+c.prompt.map(x=>'<p>'+esc(x)+'</p>').join("")+'</div></details>';
     const marks=src=>colour?(globalThis.ICT200_EVIDENCE?.[src]||[]).map(([k,x,y,w,h])=>'<i aria-hidden="true" class="arc-'+k+'" style="left:'+x+'%;top:'+y+'%;width:'+w+'%;height:'+h+'%"></i>').join(''):'';
-    const legend=colour?'<p class="arc-legend"><span class="arc-entity">Entity</span> <span class="arc-attr">Attribute or key</span> <span class="arc-subtype">Relationship or subtype</span> <span class="arc-rule">Participation</span>'+(c.hierarchy.length?' <span class="arc-bars">Completeness</span>':'')+'</p>':"";
+    const legend=colour?'<p class="arc-legend" role="group" aria-label="Colour hint key"><span class="arc-entity">Entity</span> <span class="arc-attr">Attribute or key</span> <span class="arc-subtype">Relationship or subtype</span> <span class="arc-rule">Participation</span>'+(c.hierarchy.length?' <span class="arc-bars">Completeness</span>':'')+'</p>':"";
     const equivalent=globalThis.ICT200_EXAM_TEXT?.[c.id];
-    const paragraphs=equivalent?.text.trim().split(/\n+/).map(s=>'<p>'+marked(s,c)+'</p>').join("") ?? "";
+    const paragraphs=equivalent?.text.trim().split(/\n+/).map(s=>'<p>'+(colour?marked(s,c):esc(s))+'</p>').join("") ?? "";
     const figure=equivalent?.figure?'<section class="arc-readable-figure"><h3>Figure in words</h3>'+equivalent.figure.trim().split(/\n+/).map(s=>'<p>'+esc(s)+'</p>').join("")+'</section>':"";
     return '<details class="source-paper archive-paper erd-disclosure" '+(open?'open':'')+'><summary>Read the original exercise</summary><div class="erd-disclosure-body"><p class="arc-source-ref">'+esc(c.term)+' · '+esc(c.ref)+' · '+(c.pages.length>1?'pp. ':'p. ')+c.pages.map(p=>p[0]).join('–')+'</p>'+
-      paragraphs+figure+'<details class="arc-scans" '+(equivalent?'':'open')+'><summary>Printed pages</summary>'+legend+
+      legend+paragraphs+figure+'<details class="arc-scans" '+(equivalent?'':'open')+'><summary>Printed pages</summary>'+
       c.images.map((src,i)=>'<a class="source-scan" href="'+src+'" target="_blank" rel="noopener"><img loading="lazy" src="'+src+'" alt="'+esc(c.title)+' · open printed question, page '+c.pages[i][0]+' in a new tab">'+marks(src)+'</a>').join("")+'</details></div></details>';
   }
   const list=items=>'<ul class="teaching-points">'+items.map(x=>'<li>'+x+'</li>').join("")+'</ul>';
