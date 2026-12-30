@@ -179,9 +179,6 @@
     if (textValue !== undefined) node.textContent = textValue;
     return node;
   }
-  function heading(parent, label, title, intro) {
-    parent.append(el("p","section-eyebrow",label),el("h2","page-title",title),el("p","page-intro",intro));
-  }
   function card(className="") { return el("section",`card ${className}`.trim()); }
   function button(label, className="button") { const b=el("button",className,label); b.type="button"; return b; }
   const chapterNotes=window.ICT200_LECTURE_NOTES;
@@ -418,7 +415,6 @@
   }
   function renderModule(m,exerciseId,questionId){
     if(m.id==="sql") app.append(el("h1","sr-only","SQL practice"));
-    else if(m.id!=="erd") heading(app,"Practice studio",m.title,m.summary);
     if(m.id==="sql"){
       disposeSql=sql.mount(app,{
         setId:window.ICT200_SQL_SETS[exerciseId]||exerciseId==="themepark"?exerciseId:null,
@@ -461,7 +457,6 @@
         }
       });
     }
-    if(m.id!=="erd" && m.id!=="sql") renderModulePractice(m,app);
   }
   function renderLectureRefresher(route,refresher,selection) {
     const module=DATA.modules.find(item=>item.id===refresher.module);
@@ -503,13 +498,6 @@
     example.append(el("h2",null,"Example query"),code,
       el("p","muted","The Result Grid shows ticket numbers and prices, with the highest price first."));
     return example;
-  }
-  function renderModulePractice(m,panel){
-    const note=el("div","note-strip");note.append(el("strong",null,"How to use this: "),document.createTextNode("Read each short step, then try the checkpoint. For full worked examples, use the matching ICT200 lab/lecture handout."));panel.append(note);
-    m.steps.forEach((s,i)=>{const box=card("step");box.append(el("span","step-number",String(i+1)),el("h2",null,s.heading),el("p",null,s.body));panel.append(box);});
-    const head=el("div","section-head");head.append(el("h2",null,"Try it yourself"),el("span","muted tiny","Three checkpoints · retry as needed"));panel.append(head);
-    m.exercises.forEach((_,index)=>panel.append(renderModuleCheckpoint(m,index)));
-    const a=el("a","button secondary","← Overview");a.href="#home";const row=el("div","button-row");row.append(a);panel.append(row);
   }
   function renderModuleCheckpoint(module,index,mistakeRoute) {
     const item=module.exercises[index];
@@ -647,7 +635,6 @@
       window.ICT200_FEB_PRACTICE.render(app,exerciseId,view,{saveComplete:completeErd});
     } else if(module){
       if(!exercise || !erdView(exercise.id,view,exercise,step))renderModule(module,exercise?.id || (route!=="erd"?exerciseId:null),view);
-      if(route==="normalization")app.prepend(portal.strip(portal.link("All normalization cases","#normalize","button secondary")));
     } else {
       app.append(portal.title("Page unavailable","Choose an ICT200 section to continue."),portal.link("Return to Home","#home","button"));
     }

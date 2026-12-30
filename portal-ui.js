@@ -12,6 +12,11 @@
       topic:"SQL",title:"SQL refresher and THEMEPARKDB checkpoints",module:"sql",icon:"sql",
       summary:"Review SQL clauses and Workbench outputs.",studio:"SQL Studio",href:"#sql/themepark",
       terms:"MySQL Workbench SELECT FROM WHERE ORDER BY Result Grid Action Output"
+    },
+    "normalization-refresher":{
+      topic:"Normalization",title:"Normalization refresher and checkpoints",module:"normalization",icon:"layers",
+      summary:"Review keys, dependencies and the normal forms.",studio:"Normalization workshop",href:"#normalization",
+      terms:"primary key partial transitive dependencies repeating groups UNF 1NF 2NF 3NF"
     }
   };
   const refresherRoute = id => "#course/" + id;
@@ -425,8 +430,9 @@
     const exampleBlock=el("div",null,"portal-example");
     exampleBlock.append(el("strong","Example"),el("p",example));
     contents.append(exampleBlock);
-    if(key==="ch4" || key==="extended"){
-      contents.append(link(lectureRefreshers["erd-refresher"].title,refresherRoute("erd-refresher"),"button secondary lecture-refresher-link"));
+    const refresherId=key==="ch4" || key==="extended" ? "erd-refresher" : key==="ch5" ? "normalization-refresher" : null;
+    if(refresherId){
+      contents.append(link(lectureRefreshers[refresherId].title,refresherRoute(refresherId),"button secondary lecture-refresher-link"));
     }
     wrap.append(side,contents);
     return wrap;
@@ -434,7 +440,7 @@
   function chapters(out,activity) {
     out.append(title(activity?"Chapter practice":"Lecture notes",activity?
       "Choose a chapter for short questions and flashcards.":
-      "Choose a chapter or review the ERD and SQL basics."));
+      "Choose a chapter or open a refresher."));
     const grid=el("div",null,"portal-grid portal-chapter-grid");
     for(const c of window.ICT200_CONTENT.chapters) {
       const route="#"+c.id+(activity?"/questions":"/notes");

@@ -145,8 +145,10 @@
     let active = explicit >= 0 ? explicit : stages[state.active] ? state.active : 0;
     const route = id => "normalization/" + id;
     const section = el("section","card card-pad norm-workshop");
-    const title = el("h2",null,"Build a normalized database");
-    const introduction = el("p","muted","Work through the arts centre’s attendance report in seven steps.");
+    const header = el("header","norm-workshop-header");
+    header.append(el("h1","norm-workshop-title","Normalization workshop"),
+      portal.link("All cases","#normalize","button secondary norm-case-library"));
+    const introduction = el("p","muted norm-workshop-intro","Use the arts centre’s attendance report.");
     const ref = el("details","norm-source");
     ref.open = window.matchMedia("(min-width: 960px)").matches;
     const summary = el("summary",null,"Business rules and report");
@@ -180,7 +182,7 @@
       state = load();
       activate(0);
     });
-    section.append(title,introduction,stageNav,layout,progress,reset);
+    section.append(header,introduction,stageNav,layout,progress,reset);
     parent.append(section);
 
     function remember() {

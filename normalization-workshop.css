@@ -1,6 +1,23 @@
 .norm-workshop { container-type: inline-size; margin-bottom: 24px; }
 .norm-workshop [hidden] { display: none; }
-.norm-workshop h2 { font-size: 1.45rem; }
+.norm-workshop-header {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:center;
+  gap:.5rem;
+}
+.norm-workshop-title {
+  margin:0;
+  font-size:clamp(1.23rem,3.3vw,1.8rem);
+}
+.norm-workshop .norm-case-library {
+  padding:.35rem .62rem;
+  font-size:.82rem;
+}
+.norm-workshop-intro { margin:.25rem 0 .55rem }
+@media (max-width:600px) {
+  .norm-workshop.card-pad { padding:.75rem }
+}
 .norm-workshop .sr-only {
   position: absolute;
   width: 1px;
