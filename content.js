@@ -52,18 +52,18 @@ window.ICT200_CONTENT = {
     },
     {
       id: "ch4", title: "ER modelling", kicker: "Chapter 4", summary: "Chen and Crow's Foot reading, cardinality, participation, weak entities and supertypes/subtypes.",
-      focus: ["Connectivity describes 1:1, 1:M or M:N; participation says whether an occurrence must take part.", "A weak entity is existence-dependent and may use the parent's key in its identifier.", "A subtype inherits the supertype's identifier and common attributes."],
+      focus: ["Connectivity describes 1:1, 1:M or M:N; participation says whether an occurrence must take part.", "A weak entity depends on its parent and uses part or all of the parent key in its own primary key.", "A subtype inherits the supertype's identifier and common attributes."],
       cards: [
         ["Cardinality", "The minimum and maximum number of related occurrences allowed by a business rule."],
         ["Associative entity", "An entity inserted to resolve M:N and record facts about the association."],
-        ["Weak entity", "An existence-dependent entity identified in part through its owning parent."],
+        ["Weak entity", "An entity that depends on its parent and uses part or all of the parent key in its primary key."],
         ["Disjoint subtype", "A supertype occurrence belongs to no more than one of the stated subtypes."]
       ],
       questions: [
         {type:"mcq", prompt:"One lecturer teaches many courses; each course has one lecturer. What is the connectivity?", options:["1:1","1:M","M:N","No relationship"], answer:1, why:"One LECTURER can be associated with many COURSE occurrences."},
         {type:"mcq", prompt:"A BOOK can have several AUTHORS and an AUTHOR can write several BOOKS. What is needed in a relational design?", options:["BOOK_AUTHOR bridge","A comma-separated AuthorIDs field","Delete AUTHOR","A single fixed AuthorID in BOOK"], answer:0, why:"A bridge represents the many-to-many relationship."},
         {type:"tf", prompt:"A composite attribute can be divided into meaningful smaller attributes.", answer:true, why:"An address might be divided into street, town and postcode."},
-        {type:"fill", prompt:"What term describes a relationship from an entity type back to the same entity type?", answers:["recursive relationship","recursive","self referring relationship","self-referring relationship"], why:"The same entity type participates in two roles."}
+        {type:"fill", prompt:"What term describes a relationship from an entity type back to the same entity type?", answers:["recursive relationship","recursive","unary relationship","unary","self referring relationship","self-referring relationship"], why:"The same entity type participates in two roles."}
       ]
     },
     {

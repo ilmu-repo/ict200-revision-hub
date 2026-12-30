@@ -2,7 +2,7 @@
   "use strict";
   const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const titles=c=>c.walk.map(stage=>stage.title);
-  function paper(c,open,colour=true){
+  function paper(c,open,colour=true){ if(c.adapted)return '<details class="source-paper" '+(open?'open':' ')+'><summary>Practice scenario · '+esc(c.ref)+'</summary>'+c.prompt.map(x=>'<p>'+esc(x)+'</p>').join("")+'</details>';
     const marks=src=>colour?(globalThis.ICT200_EVIDENCE?.[src]||[]).map(([k,x,y,w,h])=>'<i aria-hidden="true" class="arc-'+k+'" style="left:'+x+'%;top:'+y+'%;width:'+w+'%;height:'+h+'%"></i>').join(''):'';
     const legend=colour?'<p class="arc-legend"><span class="arc-entity">Entity</span> <span class="arc-attr">Attribute or key</span> <span class="arc-subtype">Relationship or subtype</span> <span class="arc-rule">Participation</span>'+(c.hierarchy.length?' <span class="arc-bars">Completeness</span>':'')+'</p>':"";
     return '<details class="source-paper archive-paper" '+(open?'open':'')+'><summary>Original exercise · '+esc(c.term)+' · '+esc(c.ref)+' · '+(c.pages.length>1?'pp. ':'p. ')+c.pages.map(p=>p[0]).join('–')+'</summary>'+legend+c.images.map((src,i)=>'<a class="source-scan" href="'+src+'" target="_blank" rel="noopener"><img loading="lazy" src="'+src+'" alt="'+esc(c.title)+' · original printed question, page '+c.pages[i][0]+'">'+marks(src)+'</a>').join("")+'</details>';
@@ -18,7 +18,7 @@
   }
   const counts={"1":"exactly one","0..1":"zero or one","0..*":"zero or many","1..*":"one or more"};
   let fixedLayout=true;
-  try{fixedLayout=localStorage.getItem("ict200.erd.fixedLayout")!=="off";}catch{}
+  try{fixedLayout=window.ICT200_STORE.getItem("ict200.erd.fixedLayout")!=="off";}catch{}
   const svgCache=new Map();
   function growingDiagram(c,index){
     const cacheKey=c.id+"/"+index;
@@ -46,7 +46,7 @@
     const toggle=root.querySelector(".arc-fixed-layout");
     if(toggle)toggle.onchange=()=>{
       fixedLayout=toggle.checked;
-      try{localStorage.setItem("ict200.erd.fixedLayout",fixedLayout?"on":"off");}catch{}
+      try{window.ICT200_STORE.setItem("ict200.erd.fixedLayout",fixedLayout?"on":"off");}catch{}
       refresh();
       root.querySelector(".arc-fixed-layout")?.focus({preventScroll:true});
     };
@@ -84,8 +84,8 @@
     c.links.forEach((l,i)=>{slots["strength"+i]={value:c.entities[l.child].find(f=>f.name===l.fk).pk?"Identifying":"Non-identifying",kind:"Line style"};});
     references(c).forEach((ref,i)=>slots["ref"+i]=ref);
     const kinds=[...new Set(Object.values(slots).map(s=>s.kind))];
-    const state=attempts.get(c.id)||{placed:{},kind:kinds[0]};attempts.set(c.id,state);
-    let selected="",hints=true;try{hints=localStorage.getItem("ict200.erd.colourHints")!=="off";}catch{}
+    const state=attempts.get(c.id)||window.ICT200_STORE.read("ict200-erd-archive-"+c.id,{placed:{},kind:kinds[0]});attempts.set(c.id,state);
+    let selected="",hints=true;try{hints=window.ICT200_STORE.getItem("ict200.erd.colourHints")==="on";}catch{}
     state.responses ||= {};
     const checks=c.checks || [];
     const ruleForm=checks.length?'<section class="arc-rules"><h2>'+(c.reading?'Answer the exam question':'Check the business rules')+'</h2>'+checks.map(([question,...choices],i)=>
@@ -118,6 +118,7 @@
     }
     for(const input of root.querySelectorAll("[data-rule]"))input.onchange=()=>{
       state.responses[input.dataset.rule]=input.value;
+      window.ICT200_STORE.write("ict200-erd-archive-"+c.id,state);
       input.closest("fieldset").querySelector("small").textContent="";
       find(".arc-rule-status").textContent="";
     };
@@ -167,6 +168,7 @@
       return group.some(([,other])=>other.value===value) && group.filter(([key])=>state.placed[key]===value).length===1;
     }
     function paint(){
+      window.ICT200_STORE.write("ict200-erd-archive-"+c.id,state);
       const k=state.kind,entries=Object.entries(slots).filter(([,s])=>s.kind===k);bank.replaceChildren();root.classList.toggle("arc-no-hints",!hints);bank.dataset.kind=k;
       workbench.dataset.hints=hints?"on":"off";
       search.hidden=k!=="Attribute" || entries.length<=10;
@@ -282,7 +284,7 @@
       wrap.scrollTop=scrollTop;
     }
     menu.onchange=()=>{state.kind=menu.value;selected="";search.value="";status.textContent="";paint();};
-    find(".arc-toggle").onchange=e=>{hints=e.target.checked;try{localStorage.setItem("ict200.erd.colourHints",hints?"on":"off");}catch{}paint();};
+    find(".arc-toggle").onchange=e=>{hints=e.target.checked;try{window.ICT200_STORE.setItem("ict200.erd.colourHints",hints?"on":"off");}catch{}paint();};
     find(".arc-clear").onclick=()=>{for(const [id,s] of Object.entries(slots))if(s.kind===state.kind)delete state.placed[id];selected="";paint();status.textContent="Stage cleared.";};
     find(".arc-check-all").onclick=()=>{
       const ids=Object.keys(slots), missing=ids.filter(id=>!correct(id));

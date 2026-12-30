@@ -1,9 +1,9 @@
 (() => {
   "use strict";
   const DATA = window.ICT200_CONTENT;
-  const erd = window.ICT200_ERD;
-  const normalization = window.ICT200_NORMALIZATION;
-  const sql = window.ICT200_SQL_STUDIO;
+  let erd;
+  let normalization;
+  let sql;
   const app = document.getElementById("app");
   const chapterNav = document.getElementById("chapter-nav");
   const moduleNav = document.getElementById("module-nav");
@@ -11,14 +11,57 @@
   const state = readState();
   const flash = {};
   let disposeSql;
+  const portal=window.ICT200_PORTAL;
+  const scripts={};
+  let generation=0;
+  function load(name) {
+    if(!scripts[name])scripts[name]=new Promise((resolve,reject)=>{
+      const script=document.createElement("script");
+      script.src=name;
+      script.onload=resolve;
+      script.onerror=()=>{delete scripts[name];script.remove();reject(Error(name));};
+      document.head.append(script);
+    });
+    return scripts[name];
+  }
+  async function loadStudio(route) {
+    if(route==="erd"&&!erd) {
+      await load("turq-water.js");await load("exam-archive-data.js");
+      await load("exam-evidence.js");await load("exam-archive.js");await load("erd-studio.js");
+      erd=window.ICT200_ERD;
+    }
+    if(route==="sql"&&!sql) {
+      await load("themepark-sql-data.js");await load("sql-practice-sets.js");
+      await load("sql-studio-content.js");await load("sql-studio.js");sql=window.ICT200_SQL_STUDIO;
+    }
+    if(route==="normalization"&&!normalization) {
+      await load("normalization-model.js");await load("normalization-workshop.js");normalization=window.ICT200_NORMALIZATION;
+    }
+  }
+  function erdView(id,view,spec) {
+    const library=document.createElement("div");library.className="portal-erd-tabs";
+    const metadata=window.ICT200_CATALOG.exams.find(e=>e.id===id);
+    const scope=metadata?"#exams/"+metadata.code:"#erd";
+    library.append(portal.link("← Question list",scope),portal.link("Practise","#erd/"+id,"button "+(view==="answer"?"secondary":"")),
+      portal.link("Worked answer","#erd/"+id+"/answer","button "+(view==="answer"?"":"secondary")));
+    app.append(library);
+    if(view!=="answer") return false;
+    portal.assisted(id);
+    const step=window.ICT200_STORE.getItem("ict200-erd-step-"+id)||"1";
+    const frame=document.createElement("iframe");
+    frame.className="portal-answer-frame";frame.title="Worked answer for "+spec.title;
+    frame.src="erd-walkthrough.html?embedded=1#"+id+"/"+step;
+    app.append(frame,portal.link("Open worked answer in full page","erd-walkthrough.html#"+id+"/"+step));
+    return true;
+  }
 
   function readState() {
     try {
-      const saved = JSON.parse(localStorage.getItem(KEY) || "{}");
+      const saved = JSON.parse(window.ICT200_STORE.getItem(KEY) || "{}");
       return { correct: saved.correct && typeof saved.correct === "object" ? saved.correct : {}, viewed: saved.viewed && typeof saved.viewed === "object" ? saved.viewed : {} };
     } catch (_) { return {correct:{}, viewed:{}}; }
   }
-  function saveState() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (_) { /* private browsing may disable storage */ } }
+  function saveState() { try { window.ICT200_STORE.setItem(KEY, JSON.stringify(state)); } catch (_) { /* private browsing may disable storage */ } }
   function el(tag, className, textValue) {
     const node = document.createElement(tag);
     if (className) node.className = className;
@@ -101,7 +144,7 @@
       prev.addEventListener("click",()=>{f.index--;f.flipped=false;paintFlash();});next.addEventListener("click",()=>{f.index++;f.flipped=false;paintFlash();});
       controls.append(prev,el("span",null,`${f.index+1} of ${ch.cards.length}`),next);cardArea.append(controls);
     }
-    paintFlash();quizSummary.append(el("h2",null,"Quick check"),el("p","muted","Try all four questions. You can retry whenever you like; only correct answers count toward progress."));
+    paintFlash();quizSummary.append(el("h2",null,"Quick check"),el("p","muted","Try the questions. You can retry whenever you like; only correct answers count toward progress."));
     quizSummary.append(el("div","progress-big",`${questionCount(ch)}/${ch.questions.length}`));
     split.append(flashPanel,quizSummary);app.append(split);
     const qhead=el("div","section-head");qhead.append(el("h2",null,"Practice questions"));app.append(qhead);
@@ -125,7 +168,8 @@
       const correct=q.type==="fill"?q.answers.some(a=>normalizeAnswer(a)===normalizeAnswer(inputs[0].value)):q.type==="tf"?Number(selected.value)===(q.answer?0:1):Number(selected.value)===q.answer;
       feedback.hidden=false;feedback.className=`feedback ${correct?"good":"bad"}`;
       feedback.textContent=`${correct?"Correct.":"Not yet. Try again."} ${q.why}`;
-      if(correct){state.correct[id]=true;saveState();const score=app.querySelector(".split .progress-big");if(score&&id.includes(":q")){const ch=DATA.chapters.find(c=>id.startsWith(`${c.id}:`));score.textContent=`${questionCount(ch)}/${ch.questions.length}`;}}
+      if(!correct)portal.miss(location.hash.slice(1),q.prompt);
+      if(correct){portal.resolve(location.hash.slice(1));state.correct[id]=true;saveState();const score=app.querySelector(".split .progress-big");if(score&&id.includes(":q")){const ch=DATA.chapters.find(c=>id.startsWith(`${c.id}:`));score.textContent=`${questionCount(ch)}/${ch.questions.length}`;}}
     }
     check.addEventListener("click",evaluate);
     if(q.type==="fill")inputs[0].addEventListener("keydown",event=>{if(event.key==="Enter")evaluate();});
@@ -136,13 +180,13 @@
     if(m.id!=="erd") heading(app,"Practice studio",m.title,m.summary);
     if(m.id==="sql"){
       disposeSql=sql.mount(app,{
-        setId:exerciseId,
+        setId:window.ICT200_SQL_SETS[exerciseId]||exerciseId==="themepark"?exerciseId:null,
         completed:sqlCompleted,
-        complete(id){state.correct[`sql:practice:${id}`]=true;saveState();}
+        complete(id){portal.resolve(location.hash.slice(1));state.correct[`sql:practice:${id}`]=true;saveState();}
       });
     }
     if(m.id==="erd"){
-      erd.mount(app,{active:exerciseId,completed:erdCompleted,saveComplete(id){state.correct[`erd:diagram:${id}`]=true;saveState();}});
+      erd.mount(app,{active:exerciseId,completed:erdCompleted,saveComplete(id){portal.resolve("erd/"+id);state.correct[`erd:diagram:${id}`]=true;saveState();}});
       if(exerciseId) return;
     }
     if(m.id==="normalization"){
@@ -196,7 +240,7 @@
     }
     toggle.addEventListener("click",()=>{
       collapsed=!collapsed;
-      try { localStorage.setItem(preference,String(collapsed)); } catch (_) { /* Keep it for this page. */ }
+      try { window.ICT200_STORE.setItem(preference,String(collapsed)); } catch (_) { /* Keep it for this page. */ }
       paint();
     });
     return function syncMenu(studio) {
@@ -205,25 +249,55 @@
       preference=key;
       collapsed=studio;
       try {
-        const saved=localStorage.getItem(key);
+        const saved=window.ICT200_STORE.getItem(key);
         if(saved!==null) collapsed=saved==="true";
       } catch (_) { /* Use the default. */ }
       paint();
     };
   }
-  function render(){
+  async function render(){
+    const token=++generation;
     disposeSql?.();
     disposeSql=null;
-    const hash=location.hash.slice(1);
-    const sqlSet=["sql/themepark",...Object.keys(window.ICT200_SQL_SETS).map(key=>"sql/"+key)].includes(hash)?hash.split("/")[1]:null;
-    const route=sqlSet?"sql":hash.startsWith("erd/")?"erd":hash||"home";
-    const exercise=route==="erd" ? erd.exercises.find(item=>hash==="erd/"+item.id) : null;
+    const hash=location.hash.slice(1)||"home";
+    const [routeID,exerciseID,view]=hash.split("/");
+    const route=routeID;
+    const sqlSet=route==="sql"?exerciseID:null;
+    const studio=["erd","sql","normalization"].includes(route);
+    document.body.classList.toggle("erd-studio-page",route==="erd");
+    portal.markNav(hash);
+    app.replaceChildren();
+    const previousScroll=history.state?.portalScroll||0;
+    if(portal.render(app,hash)){
+      window.scrollTo(0,previousScroll);return;
+    }
+    if(studio){
+      const loading=el("p","portal-card","Opening practice…");loading.setAttribute("role","status");app.append(loading);
+      try { await loadStudio(route); }
+      catch { if(token===generation)app.replaceChildren(el("p","portal-card","This activity could not load. Reconnect or open a saved activity."),portal.link("Open Help","#help"));return; }
+      if(token!==generation)return;
+    }
+    const exercise=route==="erd"?erd.exercises.find(item=>item.id===exerciseID):null;
+    if(exerciseID&&route==="erd"&&!exercise) {
+      app.replaceChildren();
+      if(window.ICT200_FEB_PRACTICE?.render(app,exerciseID,view))return;
+    }
     document.body.classList.toggle("erd-studio-page",route==="erd");
     syncMenu(route==="erd");
     app.replaceChildren();
     document.querySelectorAll("[data-route]").forEach(a=>{if(a.dataset.route===route)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");});
     const ch=DATA.chapters.find(c=>c.id===route),module=DATA.modules.find(m=>m.id===route);
-    if(ch)renderChapter(ch);else if(module)renderModule(module,sqlSet || exercise?.id);else renderHome();
+    if(ch) {
+      renderChapter(ch);
+      app.prepend(portal.strip(portal.link("← Course","#course/chapters"),...(ch.id==="ch4"?[portal.link("Chapter 4-2 · Extended ERD","#ch4/extended")]:[])));
+    } else if(module) {
+      if(!exercise||!erdView(exercise.id,view,exercise))renderModule(module,sqlSet||exercise?.id);
+      if(exercise && view!=="answer")portal.remember("erd/"+exercise.id,exercise.title);
+      if(route==="sql"||route==="normalization")portal.remember(hash,module.title);
+      if(route==="erd"&&!exercise)app.prepend(portal.strip(portal.link("Past exam question list","#exams","button secondary")));
+      if(route==="normalization")app.prepend(portal.strip(portal.link("All normalization cases","#normalize","button secondary")));
+    } else {app.append(portal.title("Page unavailable","Choose an ICT200 section to continue."),portal.link("Return to Home","#home","button"));}
+
     document.title=`${exercise?exercise.title:ch?ch.title:module?module.title:"Revision hub"} · ICT200`;
     if(route==="erd") document.getElementById("main").focus({preventScroll:true});
     window.scrollTo({top:0,behavior:"auto"});
@@ -231,10 +305,13 @@
   const legacyUrl=new URL(location.href);
   if(legacyUrl.hash==="#erd" && legacyUrl.searchParams.has("exercise")){
     const id=legacyUrl.searchParams.get("exercise");
-    if(erd.exercises.some(item=>item.id===id)) legacyUrl.hash="erd/"+id;
+    if(/^[a-z0-9-]+$/.test(id)) legacyUrl.hash="erd/"+id;
     legacyUrl.searchParams.delete("exercise");
     history.replaceState(null,"",legacyUrl);
   }
-  renderNav();const syncMenu=setupMenu();window.addEventListener("hashchange",render);render();
+  document.documentElement.dataset.look=window.ICT200_STORE.getItem("ict200-reading-style")||"classic";
+  let scrollFrame;
+  window.addEventListener("scroll",()=>{cancelAnimationFrame(scrollFrame);scrollFrame=requestAnimationFrame(()=>history.replaceState({...history.state,portalScroll:window.scrollY},""));},{passive:true});
+  portal.header();renderNav();const syncMenu=setupMenu();window.addEventListener("hashchange",render);render();
   if("serviceWorker" in navigator && location.protocol.startsWith("http"))navigator.serviceWorker.register("./sw.js").catch(()=>{});
 })();

@@ -3,7 +3,7 @@
   const exercises = window.ICT200_ERD.exercises;
   const hintPreference = "ict200.erd.colourHints";
   let hintsOn = true;
-  try { hintsOn = localStorage.getItem(hintPreference) !== "off"; } catch {}
+  try { hintsOn = window.ICT200_STORE.getItem(hintPreference) === "on"; } catch {}
   function displayHints(enabled) {
     hintsOn = enabled;
     document.body.dataset.walkthroughHints = enabled ? "on" : "off";
@@ -19,14 +19,14 @@
     input.checked = hintsOn;
     input.addEventListener("change", () => {
       displayHints(input.checked);
-      try { localStorage.setItem(hintPreference, hintsOn ? "on" : "off"); } catch {}
+      try { window.ICT200_STORE.setItem(hintPreference, hintsOn ? "on" : "off"); } catch {}
     });
     label.append(input, "Colour hints");
     return label;
   }
   displayHints(hintsOn);
   window.addEventListener("storage", event => {
-    if (event.key === hintPreference || event.key === null) displayHints(event.newValue !== "off");
+    if (event.key === hintPreference || event.key === null) displayHints(event.newValue === "on");
   });
   const lessons = {
     clinic: {title:"1 · Clinic appointments", steps:[
@@ -288,6 +288,7 @@
   }
   function show(){
     const [id,num]=location.hash.slice(1).split("/");
+    if(id) window.ICT200_STORE.setItem("ict200-erd-step-"+id,num||"1");
     const ex=exercises.find(e=>e.id===id);
     const root=document.querySelector("#lesson"),library=document.querySelector("#library");
     library.hidden=!!ex;

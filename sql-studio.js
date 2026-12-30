@@ -20,16 +20,16 @@
   }
   function load() {
     try {
-      const result = JSON.parse(localStorage.getItem(STORAGE));
+      const result = JSON.parse(window.ICT200_STORE.getItem(STORAGE));
       if (result && typeof result.drafts==="object" && result.drafts!==null) return result;
     } catch (_) { /* Use a fresh attempt when storage is unavailable. */ }
     return {active:exercises[0].id,drafts:{}};
   }
   function save(state) {
-    try { localStorage.setItem(STORAGE,JSON.stringify(state)); } catch (_) { /* Keep the current draft open. */ }
+    try { window.ICT200_STORE.setItem(STORAGE,JSON.stringify(state)); } catch (_) { /* Keep the current draft open. */ }
   }
   function clearSaved() {
-    try { localStorage.removeItem(STORAGE); } catch (_) { /* Storage is unavailable. */ }
+    try { window.ICT200_STORE.removeItem(STORAGE); } catch (_) { /* Storage is unavailable. */ }
   }
 
   function schemas(dataset,name,exercise) {

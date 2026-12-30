@@ -7,7 +7,7 @@
 
   function load() {
     try {
-      const saved = JSON.parse(localStorage.getItem(STORAGE));
+      const saved = JSON.parse(window.ICT200_STORE.getItem(STORAGE));
       if (saved && typeof saved === "object" && saved.drafts && typeof saved.drafts === "object") {
         return {active:saved.active,drafts:saved.drafts,verified:Array.isArray(saved.verified) ? saved.verified : []};
       }
@@ -15,10 +15,10 @@
     return {active:0, drafts:{}, verified:[]};
   }
   function save(state) {
-    try { localStorage.setItem(STORAGE, JSON.stringify(state)); } catch (_) { /* Draft stays open. */ }
+    try { window.ICT200_STORE.setItem(STORAGE, JSON.stringify(state)); } catch (_) { /* Draft stays open. */ }
   }
   function clearSaved() {
-    try { localStorage.removeItem(STORAGE); } catch (_) { /* Storage can be unavailable. */ }
+    try { window.ICT200_STORE.removeItem(STORAGE); } catch (_) { /* Storage can be unavailable. */ }
   }
   function el(tag, className, text) {
     const element = document.createElement(tag);

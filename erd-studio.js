@@ -12,7 +12,7 @@
   };
   const hintPreference = "ict200.erd.colourHints";
   let colourHints = true;
-  try { colourHints = localStorage.getItem(hintPreference) !== "off"; } catch {}
+  try { colourHints = window.ICT200_STORE.getItem(hintPreference) === "on"; } catch {}
   const subtypeTiles = new Set(["volunteer","donor","SALARY_DEDUCTION","AUTO_DEBIT"]);
   function inkFor(id) {
     if (subtypeTiles.has(id)) return "subtype";
@@ -313,7 +313,7 @@
       anchor.href=href;
       return anchor;
     }
-    try { colourHints=localStorage.getItem(hintPreference)!=="off"; } catch {}
+    try { colourHints=window.ICT200_STORE.getItem(hintPreference)==="on"; } catch {}
     const container = el("section", "erd-builder");
     const question = questions.find(q=>q.parts.includes(active));
     const workspace = el("div", "erd-workspace");
@@ -361,9 +361,12 @@
     function openExercise() {
       const exercise = exercises.find(item => item.id === active);
       if (!attempts.has(active)) attempts.set(active, {});
-      const placed = attempts.get(active);
+      const draft = window.ICT200_STORE.read("ict200-erd-draft-"+active, null);
+      const placed = draft?.placed || attempts.get(active);
+      attempts.set(active, placed);
       const boardPositions = exercise.schema ? Object.keys(exercise.schema) : positions;
       if (!attributes.has(active)) attributes.set(active,Object.fromEntries(boardPositions.map(id=>[id,new Map()])));
+      if(draft?.fields) attributes.set(active,Object.fromEntries(boardPositions.map(id=>[id,new Map(draft.fields[id]||[])])));
       const byEntity = attributes.get(active);
       const entityLabel = position => exercise.schema?.[position].label || branchLabels[position];
       const specs = new Map(exercise.slots.map(item => [item.id, item]));
@@ -384,10 +387,11 @@
       const title = el(question.parts.length>1?"h2":"h1", "erd-title", exercise.title);
       const mixed = exercise.type === "mixed";
       const scenario = el(mixed ? "details" : "div", "erd-scenario");
+      if (mixed) scenario.open = true;
       if (mixed) scenario.append(el("summary",null,"Read the full exam question and practice assumptions"));
       exercise.scenario.forEach(paragraph => scenario.append(el("p", null, paragraph)));
       exercise.questions.forEach(paragraph=>scenario.append(el("p","erd-task",paragraph)));
-      if (exercise.assumptions) scenario.append(el("p",null,"Practice assumptions · "+exercise.assumptions));
+      if (exercise.assumptions) { const ref=el("details");ref.append(el("summary",null,"Model assumptions"),el("p",null,exercise.assumptions));scenario.append(ref); }
       const instructions = el("p", "muted",
         "Drag a tile onto the diagram, or select the tile and then its destination. Put attributes inside their entity. Place PK or FK on an attribute. The Studio numbers each FK for you.");
       const palette = el("section", "erd-palette");
@@ -446,7 +450,7 @@
       hintSwitch.addEventListener("change",()=>{
         colourHints = hintSwitch.checked;
         workbench.dataset.hints = colourHints ? "on" : "off";
-        try { localStorage.setItem(hintPreference,workbench.dataset.hints); } catch {}
+        try { window.ICT200_STORE.setItem(hintPreference,workbench.dataset.hints); } catch {}
       });
       const dragArea = el("div","erd-drag-area");
       dragArea.append(palette,board);
@@ -789,6 +793,7 @@
         return tileLabel(tiles[id]) + " selected. " + destinations[tiles[id].kind];
       }
       function update(message) {
+        window.ICT200_STORE.write("ict200-erd-draft-"+active,{placed,fields:Object.fromEntries(Object.entries(byEntity).map(([id,rows])=>[id,[...rows]]))});
         groupNav.value = currentGroup;
         search.hidden = currentGroup !== "attribute" || !searchable;
         const term = search.hidden ? "" : search.value.trim().replaceAll(" ","_").toLowerCase();
@@ -870,6 +875,7 @@
         feedback.className = "erd-feedback feedback " + (incomplete ? "bad" : "good");
         feedback.hidden = false;
         if (incomplete) {
+          window.ICT200_PORTAL?.miss("erd/"+active,exercise.title);
           const issues = [
             ...remaining.filter(item=>item.state==="revise"), ...fieldErrors.filter(item=>item.name),
             ...remaining.filter(item=>item.state==="missing"), ...fieldErrors.filter(item=>!item.name)
