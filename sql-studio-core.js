@@ -158,6 +158,166 @@
     return {sql,techniques,functions,ordered:top.some((word,i)=>word==="ORDER" && top[i+1]==="BY")};
   }
 
+
+  // Positions let the DDL/DML adapter change syntax without touching quoted values or comments.
+  function sqlTokens(sql) {
+    const pattern = /\/\*[\s\S]*?\*\/|--[^\n]*|#[^\n]*|'(?:\\[\s\S]|''|[^'\\])*'|"(?:\\[\s\S]|""|[^"\\])*"|\x60(?:\x60\x60|[^\x60])*\x60|[A-Za-z_][\w$]*|\d+|[^\s]/g;
+    let depth = 0;
+    const tokens = [];
+    for (const match of sql.matchAll(pattern)) {
+      const raw = match[0];
+      if (raw.startsWith("/*") || raw.startsWith("--") || raw[0] === "#") continue;
+      if (raw === ")") depth--;
+      const word = /^[A-Za-z_]/.test(raw) ? raw.toUpperCase() : null;
+      const name = raw[0] === "\x60" ? raw.slice(1,-1).replaceAll("\x60\x60","\x60").toUpperCase() : word;
+      tokens.push({raw,word,name,depth,start:match.index,end:match.index+raw.length});
+      if (raw === "(") depth++;
+    }
+    return tokens;
+  }
+
+  function mysqlStatement(sql) {
+    const edits = [];
+    const outer = sqlTokens(sql).filter(token => token.depth === 0);
+    let start = 0;
+    for (let end=start; end<=outer.length; end++) {
+      if (end<outer.length && outer[end].raw!==";") continue;
+      const statement = outer.slice(start,end);
+      start = end+1;
+      const [verb,table] = statement.map(token=>token.word);
+      if (verb==="CREATE" && table==="TABLE") {
+        const close = statement.findIndex(token=>token.raw===")");
+        const [engine,equals,value] = close===-1 ? [] : statement.slice(close+1);
+        if (engine?.word==="ENGINE") {
+          const storage = equals?.raw==="=" ? value : equals;
+          if (storage?.name!=="INNODB") {
+            throw Error("The practice database uses InnoDB. Use ENGINE = InnoDB or omit the engine option.");
+          }
+          edits.push([engine.start,storage.end,""]);
+        }
+      }
+      if (verb==="INSERT") {
+        const values = statement.findIndex(token=>token.word==="VALUES");
+        if (values>=0) {
+          for (let i=values+1; i<statement.length; i++) {
+            if (statement[i].word==="ROW" && statement[i+1]?.raw==="(" &&
+                (i===values+1 || statement[i-1].raw===",")) {
+              edits.push([statement[i].start,statement[i].end,""]);
+            }
+          }
+        }
+      }
+      if (verb==="UPDATE") {
+        const set = statement.findIndex(token=>token.word==="SET");
+        // A single table with its own optional alias. Qualifiers on assignment
+        // targets are valid in MySQL but are omitted in the browser engine.
+        const prefix = statement.slice(1,set);
+        if (set<0 || !prefix.every(token=>token.name) || prefix.length>3) continue;
+        const relation = prefix.at(-1)?.name;
+        const alias = prefix.length===2 ? prefix[1] : null;
+        if (alias) edits.push([alias.start,alias.start,"AS "]);
+        for (let i=set+1; i<statement.length && statement[i].word!=="WHERE"; i++) {
+          const [owner,dot,column,equals] = statement.slice(i,i+4);
+          if ((i===set+1 || statement[i-1].raw===",") && owner.name===relation &&
+              dot?.raw==="." && column?.name && equals?.raw==="=") {
+            edits.push([owner.start,column.start,""]);
+          }
+        }
+      }
+    }
+    return edits.sort((a,b)=>b[0]-a[0]).reduce((value,[start,end,text])=>
+      value.slice(0,start)+text+value.slice(end),sql);
+  }
+
+  function bareColumn(tokens) {
+    if (tokens.length===1 && tokens[0].name) return ["",tokens[0].name];
+    if (tokens.length===3 && tokens[0].name && tokens[1].raw==="." && tokens[2].name) {
+      return [tokens[0].name,tokens[2].name];
+    }
+    return null;
+  }
+
+  function splitColumns(tokens) {
+    const items=[[]];
+    for (const token of tokens) {
+      if (!token.depth && token.raw===",") items.push([]);
+      else items.at(-1).push(token);
+    }
+    return items;
+  }
+
+  // Check the course's simple GROUP BY reports. Defer complex expressions and
+  // dependencies across different tables instead of guessing from sample rows.
+  function checkGrouping(tokens,tables) {
+    const words=tokens.filter(token=>!token.depth);
+    const select=words.findIndex(token=>token.word==="SELECT");
+    const from=words.findIndex((token,i)=>i>select && token.word==="FROM");
+    const group=words.findIndex((token,i)=>i>from && token.word==="GROUP" && words[i+1]?.word==="BY");
+    if (from<0 || group<0 || words.some(token=>["WHERE","UNION","INTERSECT","EXCEPT"].includes(token.word))) return;
+    const sources=new Map();
+    const reserved = new Set(["ON","USING","GROUP","JOIN","INNER","LEFT","RIGHT","OUTER","CROSS","NATURAL"]);
+    for (let i=from; i<group; i++) {
+      if (!["FROM","JOIN"].includes(words[i].word)) continue;
+      let name=words[i+1]?.name;
+      let next=i+2;
+      if (words[next]?.raw===".") {name=words[next+1]?.name;next+=2;}
+      const table=tables.find(t=>t.name.toUpperCase()===name);
+      if (!table) return;
+      const alias=words[next]?.word==="AS" ? words[next+1]?.name : words[next]?.name;
+      sources.set(alias && !reserved.has(alias) ? alias : name,table.fields);
+    }
+    const resolve = column => {
+      if (!column) return null;
+      const [owner,name]=column;
+      const candidates=[...sources].filter(([key,fields])=>(!owner || key===owner) &&
+        fields.some(field=>field.name.toUpperCase()===name));
+      return candidates.length===1 ? [candidates[0][0],name] : null;
+    };
+    const selection=splitColumns(tokens.filter(token=>token.start>words[select].start && token.start<words[from].start));
+    const aliases=new Map();
+    const selected=selection.map((part,i)=>{
+      if (i===0 && ["DISTINCT","ALL"].includes(part[0]?.word)) part=part.slice(1);
+      const as=part.findIndex(token=>!token.depth && token.word==="AS");
+      if (as>=0 && part[as+1]?.name) aliases.set(part[as+1].name,i);
+      return resolve(bareColumn(as<0 ? part : part.slice(0,as)));
+    });
+    const end=words.find((token,i)=>i>group && ["ORDER","HAVING","LIMIT","FETCH","WINDOW"].includes(token.word))?.start ?? Infinity;
+    const grouped=splitColumns(tokens.filter(token=>token.start>=words[group+1].end && token.start<end && token.raw!==";"))
+      .map(part=>{
+        if (part.length===1 && /^\d+$/.test(part[0].raw)) return selected[Number(part[0].raw)-1];
+        if (part.length===1 && aliases.has(part[0].name)) return selected[aliases.get(part[0].name)];
+        return resolve(bareColumn(part));
+      });
+    if (!grouped.length || grouped.some(column=>!column)) return;
+    const owner=grouped[0][0];
+    if (!grouped.every(column=>column[0]===owner)) return;
+    const groupNames=new Set(grouped.map(column=>column[1]));
+    const key=sources.get(owner).filter(field=>field.pk);
+    if (key.length && key.every(field=>groupNames.has(field.name.toUpperCase()))) return;
+    const ungrouped=selected.find(column=>column && column[0]===owner && !groupNames.has(column[1]));
+    if (ungrouped) throw Error("MySQL cannot select "+ungrouped[1]+" with this GROUP BY. Group by the column or its table's primary key, or use an aggregate where the question calls for one.");
+  }
+
+  function validateMysqlSelect(sql,tables) {
+    const tokens=sqlTokens(sql);
+    const unsupported={STRFTIME:"Use YEAR, EXTRACT or DATE_FORMAT for dates.",
+      PRINTF:"Use a MySQL function such as CONCAT for text.",
+      JULIANDAY:"Use DATEDIFF for day differences.",TYPEOF:"Use a MySQL expression."};
+    for (const [index,token] of tokens.entries()) {
+      if (tokens[index+1]?.raw!=="(") continue;
+      if (Object.hasOwn(unsupported,token.name)) {
+        throw Error(token.name+" is a SQLite function. "+unsupported[token.name]);
+      }
+      if (token.word==="CAST") {
+        const close=tokens.findIndex((entry,i)=>i>index && entry.raw===")" && entry.depth===token.depth);
+        const asText=close>index && tokens[close-1]?.word==="TEXT" && tokens[close-2]?.word==="AS";
+        if (asText) throw Error("Use CAST(... AS CHAR) for text in MySQL.");
+      }
+    }
+    checkGrouping(tokens,tables);
+  }
+
+
   function query(db, sql) {
     const stmt = db.prepare(sql);
     try {
@@ -223,5 +383,5 @@
     return {ok:true,message:"Your result matches the expected grid."};
   }
 
-  globalThis.ICT200_SQL_CORE = {inspect,query,compare,registerMysqlFunctions,mysqlSelect};
+  globalThis.ICT200_SQL_CORE = {inspect,query,compare,registerMysqlFunctions,mysqlSelect,mysqlStatement,validateMysqlSelect};
 })();

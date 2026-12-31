@@ -354,7 +354,13 @@
       }
       if(exercise.note) conditions.append(element("p","sql-exam-note",exercise.note));
       const hint = exercise.hint ? disclosure("Show a hint",element("p",null,exercise.hint)) : null;
-      const solution = disclosure("Show worked answer",workedQuery(exercise.sql,tableNames),element("p",null,exercise.explanation));
+      const solution = disclosure("Show worked answer");
+      const answers = [{label:exercise.answerLabel,sql:exercise.sql,explanation:exercise.explanation}];
+      if (exercise.otherAnswer) answers.push(exercise.otherAnswer);
+      for (const answer of answers) {
+        if (answer.label) solution.append(element("h4","sql-answer-heading",answer.label));
+        solution.append(workedQuery(answer.sql,tableNames),element("p",null,answer.explanation));
+      }
       for (const item of [hint,solution].filter(Boolean)) {
         const usedHelp = () => (item === solution ? portal.reviewed : portal.assisted)(route(exercise.id),progressKey(exercise.id));
         item.firstElementChild.addEventListener("click",() => {
@@ -419,7 +425,10 @@
         previewStatus.dataset.error=String(Boolean(data.error));
         previewStatus.textContent=data.error || "Expected output on the practice data.";
         if(data.expected){
-          previewGrid.replaceChildren(grid(data.expected,"Expected Result Grid"));
+          const grids=data.options
+            ? data.options.map(option=>grid(option.result,"Expected Result Grid · "+option.label))
+            : [grid(data.expected,"Expected Result Grid")];
+          previewGrid.replaceChildren(...grids);
           portal.assisted(route(),progressKey());
         }
         if(matchMedia("(max-width: 860px)").matches) {
@@ -444,24 +453,28 @@
       } else {
         action.textContent=`Done. ${count} ${count===1?"row":"rows"} returned in ${data.elapsed.toFixed(1)} ms.`;
       }
-      const actualGrid=grid(data.actual,"Your Result Grid");
+      const {actual,expected}=data.secondSample || data;
+      const sample=data.secondSample ? " · Second sample" : "";
+      const shown=actual.rows.length;
+      const actualGrid=grid(actual,"Your Result Grid"+sample);
       results.append(actualGrid);
-      if(count>3 && matchMedia("(max-width: 760px)").matches){
+      if(shown>3 && matchMedia("(max-width: 760px)").matches){
         actualGrid.classList.add("v5-short-grid");
-        const expand=button("Show all "+count+" rows","button secondary");
+        const expand=button("Show all "+shown+" rows","button secondary");
         expand.setAttribute("aria-expanded","false");
         expand.onclick=()=>{
           const short=actualGrid.classList.toggle("v5-short-grid");
-          expand.textContent=short?"Show all "+count+" rows":"Show first 3 rows";
+          expand.textContent=short?"Show all "+shown+" rows":"Show first 3 rows";
           expand.setAttribute("aria-expanded",String(!short));
         };
         results.append(expand);
       }
-      if (!data.expected) return;
-      const expectedGrid=grid(data.expected,"Expected Result Grid");
+      if (!expected) return;
+      const label=data.interpretation && data.comparison.ok ? " · "+data.interpretation.label : "";
+      const expectedGrid=grid(expected,"Expected Result Grid"+sample+label);
       const identical=data.comparison.ok &&
-        JSON.stringify(data.expected.columns)===JSON.stringify(data.actual.columns) &&
-        JSON.stringify(data.expected.rows)===JSON.stringify(data.actual.rows);
+        JSON.stringify(expected.columns)===JSON.stringify(actual.columns) &&
+        JSON.stringify(expected.rows)===JSON.stringify(actual.rows);
       results.classList.toggle("matching-sql-results",identical);
       if(identical)results.append(disclosure("Show matching expected grid",expectedGrid));
       else results.append(expectedGrid);
@@ -473,7 +486,10 @@
         (independent ? "Correct. " : "Correct with help. ") +
           (data.affected===undefined?count+" "+(count===1?"row matches.":"rows match."):data.comparison.message)
         : data.comparison.message));
-      const clue = data.comparison.ok ? current.explanation : reviewClue(current,data.actual,data.expected);
+      if (data.secondSample) action.textContent="The first sample matched. The grids below show where the second sample differs.";
+      if (label) feedback.append(element("p",null,data.interpretation.label));
+      const clue = data.comparison.ok ? data.interpretation?.explanation || current.explanation :
+        data.secondSample ? current.hint : reviewClue(current,actual,expected);
       if (clue && !data.comparison.ok) feedback.append(element("p",null,clue));
       if (clue && data.comparison.ok) results.append(disclosure("Why this works",element("p",null,clue)));
       if (data.comparison.ok) {

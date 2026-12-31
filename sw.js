@@ -1,4 +1,4 @@
-const CACHE = "ict200-revision-v5-16";
+const CACHE = "ict200-revision-v5-17";
 const CORE = [
   "./",
   "index.html",

@@ -34,3 +34,9 @@ The browser checks used Chromium and simulated screen sizes and touch input. A p
 - Compared all eight UNF models and 52 Crow's Foot ends with the suggested schemes and course notes. Verified the nested Facility group and the four one-or-more line or assignment relationships.
 - Checked that the December 2018 worked cards show all fields and share their row alignment with the three connectors. Checked the layout and independent horizontal scrolling at 320, 390, 940 and 1366 px.
 - Checked the printed grouping guidance and page 9 links for December 2019 and February 2025. Confirmed the July 2024 3NF and ERD worked answers state the UNIQUE constraint on PATIENT.BedNo.
+
+### SQL grading and ERD practice controls
+
+- Rechecked all 44 model queries and Lab 7 examples. Tested the audited MySQL alternatives, including InnoDB table syntax, qualified UPDATE targets and VALUES ROW. Verified that the checker flags the SQLite date function, text cast and loose GROUP BY examples that failed in MySQL 8.0.46. The browser checker still supports a subset of MySQL.
+- Checked separate second-sample grids in Sports Day and THEMEPARKDB. Verified that Sports Day 6(d) shows and grades total score and best single-game score with separate expected grids.
+- Verified SQL controls and grids at 320, 390 and 1366 px. Checked diagram zoom on all 40 ERD practice routes, Fit and touch placement at 320 and 390 px, and mouse dragging at 125% on desktop. Previous and Next match at rest and retain visible keyboard focus.

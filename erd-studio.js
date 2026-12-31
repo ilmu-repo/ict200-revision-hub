@@ -999,6 +999,9 @@
           donorRole.textContent = role("right");
         };
       }
+      if (!exercise.board) {
+        window.ICT200_ERD_PRACTICE_BOARD.classroom(board,controls,el,mixed?board.querySelector(".exam-canvas"):null);
+      }
       const relationshipSlots = exercise.linksForBoard || (mixed
         ? exercise.links.map(([parent,child,verb],i)=>({parent,child,verb,
           slots:["link"+i+"Parent","link"+i+"Line","link"+i+"Child"]}))

@@ -1,8 +1,8 @@
 /* Each attempt uses its own in-memory database. Both copies start at the question's stated point. */
 (() => {
   const core=globalThis.ICT200_SQL_CORE;
-  const stringFunctions = ["CONCAT","CONCAT_WS","FORMAT","LOWER","UPPER","LCASE","UCASE","SUBSTR","SUBSTRING","REPLACE","TRIM","PRINTF","LTRIM","RTRIM","CHAR_LENGTH"];
-  const dateFunctions = ["YEAR","DATE_FORMAT","EXTRACT","STRFTIME"];
+  const stringFunctions = ["CONCAT","CONCAT_WS","FORMAT","LOWER","UPPER","LCASE","UCASE","SUBSTR","SUBSTRING","REPLACE","TRIM","LTRIM","RTRIM","CHAR_LENGTH"];
+  const dateFunctions = ["YEAR","DATE_FORMAT","EXTRACT"];
   const requiredFunctions = {
     "hire-g":[stringFunctions,"a string function"],
     "recycling-g":[stringFunctions,"a string function"],
@@ -72,7 +72,8 @@
     return new RegExp("^" + prefix + "(?:`" + table + "`|\"" + table + "\"|" + table + ")(?=\\s|\\(|;|$)", "i");
   }
 
-  function run(db,task,source){
+  function run(db,task,source,tables){
+    if(tables && task.kind==="SELECT")core.validateMysqlSelect(source,tables);
     if(task.kind==="SELECT"){
       const input=core.inspect(source);
       const words=source.replace(/'(?:''|[^'])*'|"(?:[^"]|"")*"|\/\*[\s\S]*?\*\/|(?:--|#)[^\n]*/g," ").toUpperCase();
@@ -91,7 +92,7 @@
     const patterns = commands.map(([kind,table]) => statementPattern(kind,table));
     const multiInsert = task.id === "farm-b";
     let count=0,affected=0;
-    for(const stmt of db.iterateStatements(clean)){
+    for(const stmt of db.iterateStatements(core.mysqlStatement(clean))){
       const sql=stmt.getSQL().replace(/^\s*(?:(?:--)[^\n]*\n\s*|\/\*[\s\S]*?\*\/\s*)*/,"").trim();
       const position = multiInsert ? 0 : count;
       const allowed = patterns[position];
@@ -128,16 +129,20 @@
   function attempt(SQL, dataset, task, source, variant, models = false) {
     const db=open(SQL,dataset,task,variant);
     try {
-      const output=run(db,task,source);
+      const output=run(db,task,source,models ? undefined : dataset.tables);
       if (models) {
-        const forms = ({columns,rows}) => (task.projections || []).map(indexes=>({
-          columns:indexes.map(i=>columns[i]),
-          rows:rows.map(row=>indexes.map(i=>row[i]))
-        }));
-        output.forms = [output.result,...forms(output.result)];
+        const forms = (grid,label,explanation) => [grid,...(task.projections || []).map(indexes=>({
+          columns:indexes.map(i=>grid.columns[i]),
+          rows:grid.rows.map(row=>indexes.map(i=>row[i]))
+        }))].map(result=>({result,label,explanation}));
+        output.forms = forms(output.result,task.answerLabel,task.explanation);
         if (task.alternateSql) {
-          const alternate = run(db,task,task.alternateSql).result;
-          output.forms.push(alternate,...forms(alternate));
+          output.forms.push(...forms(run(db,task,task.alternateSql).result,task.answerLabel,task.explanation));
+        }
+        if (task.otherAnswer) {
+          const {sql,alternateSql,label,explanation} = task.otherAnswer;
+          output.forms.push(...forms(run(db,task,sql).result,label,explanation),
+            ...forms(run(db,task,alternateSql).result,label,explanation));
         }
       }
       return output;
@@ -150,8 +155,17 @@
     return attempt(SQL,dataset,task,task.sql,false).result;
   }
 
+  function previews(SQL,dataset,task){
+    const first=expected(SQL,dataset,task);
+    if (!task.otherAnswer) return {expected:first};
+    return {expected:first,options:[
+      {label:task.answerLabel,result:first},
+      {label:task.otherAnswer.label,result:attempt(SQL,dataset,task,task.otherAnswer.sql,false,true).result}
+    ]};
+  }
+
   function grade(SQL,ds,task,source,checking){
-    let expected,actual,comparison,affected,acceptedForms;
+    let expected,actual,comparison,affected,acceptedForms,secondSample,interpretation;
     const start=performance.now();
     for(const variant of (checking?[false,true]:[false])){
       const student=attempt(SQL,ds,task,source,variant);
@@ -160,18 +174,18 @@
       const model=attempt(SQL,ds,task,task.sql,variant,true);
       const criteria = task.id === "farm-d" ? {...task,aliases:undefined} :
         task.id === "farm-e" ? {...task,orderColumns:[2]} : task;
-      const evaluated=model.forms.map((form,index)=>({
-        form,index,
-        comparison:task.columnTypes ? schemaMatches(form,student.result,task.columnTypes) :
-          core.compare(form,student.result,criteria,student.input.ordered)
+      const evaluated=model.forms.map(({result,label,explanation},index)=>({
+        result,label,explanation,index,
+        comparison:task.columnTypes ? schemaMatches(result,student.result,task.columnTypes) :
+          core.compare(result,student.result,criteria,student.input.ordered)
       }));
       const matches=evaluated.filter(entry=>entry.comparison.ok && (!variant || acceptedForms.has(entry.index)));
       const closest = matches[0] || evaluated.find(entry=>
-        entry.form.columns.length===student.result.columns.length && (!variant || acceptedForms.has(entry.index))
+        entry.result.columns.length===student.result.columns.length && (!variant || acceptedForms.has(entry.index))
       ) || evaluated[0];
       if(!variant){
         acceptedForms=new Set(matches.map(entry=>entry.index));
-        expected=closest.form;
+        expected=closest.result;
       }
       comparison=closest.comparison;
       if(!matches.length && comparison.ok) {
@@ -191,9 +205,16 @@
       if (comparison.ok && task.kind === "UPDATE" && student.affected !== model.affected) {
         comparison = {ok:false,message:"The grid matches, but the UPDATE also affected other rows. Use WHERE to select only the requested record."};
       }
-      if(!comparison.ok){if(variant)comparison.message="Your grid matches the first data. Check the rule on a second sample. "+comparison.message;break;}
+      if (closest.label && comparison.ok) interpretation = {label:closest.label,explanation:closest.explanation};
+      if (!comparison.ok) {
+        if (variant) {
+          comparison.message="Your first sample is correct. Compare the grids from the second sample below. "+comparison.message;
+          secondSample={actual:student.result,expected:closest.result};
+        }
+        break;
+      }
     }
-    return {expected,actual,comparison,affected,elapsed:performance.now()-start};
+    return {expected,actual,comparison,affected,secondSample,interpretation,elapsed:performance.now()-start};
   }
-  globalThis.ICT200_PRACTICE_ENGINE={grade,expected};
+  globalThis.ICT200_PRACTICE_ENGINE={grade,expected,previews};
 })();

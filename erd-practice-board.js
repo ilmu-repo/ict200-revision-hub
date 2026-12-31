@@ -9,6 +9,92 @@
     return node;
   }
 
+
+  function diagramZoom(board,canvas,controls,el,{fluid=false,firstTarget}={}){
+    board.classList.add("erd-zoom-viewport");
+    board.tabIndex=0;
+    let scale=1, fitted=false, width=0, initialized=false;
+    let overflow=()=>{};
+    const toolbar=el("div","erd-diagram-zoom");
+    toolbar.setAttribute("role","group");
+    toolbar.setAttribute("aria-label","Diagram zoom");
+    const status=el("span","erd-zoom-level","100%");
+    status.setAttribute("role","status");
+    const buttons=[
+      ["Zoom out","−",()=>{if(scale>.5)change(Math.max(.5,scale/1.25));}],
+      ["Fit diagram","Fit",fit],
+      ["Zoom in","+",()=>change(Math.min(2,Math.max(.5,scale*1.25)))]
+    ].map(([label,text,action])=>{
+      const button=el("button","button secondary",text);
+      button.type="button";
+      button.setAttribute("aria-label",label);
+      button.title=label;
+      button.addEventListener("click",action);
+      return button;
+    });
+    toolbar.append(buttons[0],buttons[1],buttons[2],status);
+    controls.append(toolbar);
+
+    function render(){
+      canvas.style.zoom=scale;
+      status.textContent=Math.round(scale*100)+"%";
+      buttons[0].setAttribute("aria-disabled",String(scale<=.5));
+      buttons[2].setAttribute("aria-disabled",String(scale>=2));
+      overflow();
+    }
+
+    function change(next){
+      if (next===scale) return;
+      const viewport=board.getBoundingClientRect();
+      const before=canvas.getBoundingClientRect();
+      const x=(viewport.left+board.clientLeft+board.clientWidth/2-before.left)/scale;
+      const y=(viewport.top+board.clientTop+board.clientHeight/2-before.top)/scale;
+      fitted=false;
+      scale=next;
+      render();
+      const after=canvas.getBoundingClientRect();
+      board.scrollBy({
+        left:after.left+x*scale-viewport.left-board.clientLeft-board.clientWidth/2,
+        top:after.top+y*scale-viewport.top-board.clientTop-board.clientHeight/2,
+        behavior:"instant"
+      });
+    }
+
+    function fit(){
+      const height=parseFloat(getComputedStyle(board).maxHeight);
+      fitted=true;
+      scale=Math.min(1,width/canvas.scrollWidth,(height-board.clientTop*2)/canvas.scrollHeight);
+      if(!Number.isFinite(scale) || scale<=0) scale=1;
+      render();
+      // Zoom can change wrapping and rounding. Recheck the real scroll bounds.
+      const ratio=Math.min(board.clientWidth/board.scrollWidth,board.clientHeight/board.scrollHeight);
+      if (ratio>0 && ratio<1) {
+        scale*=ratio*.99;
+        render();
+      }
+      board.scrollTo({left:0,top:0,behavior:"instant"});
+    }
+
+    const observer=new ResizeObserver(()=>{
+      if(!board.isConnected){observer.disconnect();return;}
+      if(!board.clientWidth)return;
+      const next=board.offsetWidth-board.clientLeft*2;
+      if(next!==width){
+        width=next;
+        if (fluid) canvas.style.width=width+"px";
+        if (fitted) fit();
+      }
+      if (!initialized && firstTarget && board.clientWidth<canvas.offsetWidth){
+        const item=firstTarget.getBoundingClientRect(), region=board.getBoundingClientRect();
+        board.scrollLeft+=item.left+item.width/2-region.left-board.clientWidth/2;
+      }
+      initialized=true;
+      overflow();
+    });
+    observer.observe(board);
+    return onOverflow=>{overflow=onOverflow;overflow();};
+  }
+
   function network(board,exercise,{el,entity,slot,read,fieldPresent,tileLabel,controls}){
     const {cardSize,cases}=globalThis.ICT200_ERD_PRACTICE_LAYOUTS;
     const {size,cards,links,hierarchies}=cases[exercise.id];
@@ -117,16 +203,10 @@
     });
 
     const first=recordCards.values().next().value.card;
-    let positioned=false;
-    const observer=new ResizeObserver(()=>{
-      if(!board.clientWidth)return;
+    const observeOverflow=diagramZoom(board,canvas,controls,el,{firstTarget:first});
+    observeOverflow(()=>{
       navigator.hidden=board.scrollWidth<=board.clientWidth+1 && board.scrollHeight<=board.clientHeight+1;
-      if(!positioned && board.clientWidth<size[0]){
-        board.scrollLeft=Math.max(0,first.offsetLeft-(board.clientWidth-first.offsetWidth)/2);
-      }
-      positioned=true;
     });
-    observer.observe(board);
 
     return () => {
       for(const {link,line} of connections)line.dataset.line=read(link.slots[1]) || "";
@@ -143,9 +223,12 @@
     };
   }
 
-  function chen(board,exercise,{el,slot,read,tileLabel}){
+  function chen(board,exercise,{el,slot,read,tileLabel,controls}){
     const connections=[];
-    board.classList.add("erd-chen-board");
+    const canvas=el("div","erd-chen-board");
+    board.append(canvas);
+    board.setAttribute("aria-label","Diagram. Scroll to reach all Chen notation targets.");
+    diagramZoom(board,canvas,controls,el,{fluid:true});
     function node(id,kind,label){
       return slot(id,"erd-chen-node erd-chen-"+kind,label);
     }
@@ -161,7 +244,7 @@
     }
     for(const row of exercise.chenRows){
       if(exercise.board==="chen"){
-        board.append(join(node(row.left,"rectangle","Entity"),notationLine(slot(row.ends[0],"erd-chen-end","End")),
+        canvas.append(join(node(row.left,"rectangle","Entity"),notationLine(slot(row.ends[0],"erd-chen-end","End")),
           node(row.verb,"diamond","Relationship"),notationLine(slot(row.ends[1],"erd-chen-end","End")),
           node(row.right,"rectangle","Entity")));
       } else if(exercise.board==="chen-connectivity"){
@@ -172,7 +255,7 @@
         const example=el("section","erd-chen-example");
         example.append(el("p",null,row.rule),join(left,notationLine(le),diamond,notationLine(ri),right),
           slot(row.pair,"erd-chen-pair","Place connectivity"));
-        board.append(example);
+        canvas.append(example);
         connections.push({row,le,ri});
       } else {
         const [a,b,c,d]=row.entities,[phone,work,home,phoneChild,idParent,idChild]=row.ovals;
@@ -193,7 +276,7 @@
         const separate=join(withAttributes(c,[idParent]),notationLine(el("span","erd-chen-mark","1")),
           node(row.verb,"diamond","Relationship"),notationLine(el("span","erd-chen-mark","N")),
           withAttributes(d,[idChild,phoneChild]));
-        board.append(branch("Multivalued attribute",join(node(a,"rectangle","Entity"),
+        canvas.append(branch("Multivalued attribute",join(node(a,"rectangle","Entity"),
           notationLine(),node(phone,"double-oval","Attribute"))),
           branch("Fixed phone roles",fixed),branch("Separate phone records",separate));
       }
@@ -206,5 +289,16 @@
       }
     };
   }
-  globalThis.ICT200_ERD_PRACTICE_BOARD={network,chen};
+  function classroom(board,controls,el,canvas){
+    if (!canvas) {
+      const layout=board.classList.contains("erd-board-relations") ? "erd-board-relations" : "erd-board-hierarchy";
+      canvas=el("div","erd-classroom-canvas "+layout);
+      canvas.append(...board.childNodes);
+      board.append(canvas);
+      diagramZoom(board,canvas,controls,el,{fluid:true});
+    } else {
+      diagramZoom(board,canvas,controls,el);
+    }
+  }
+  globalThis.ICT200_ERD_PRACTICE_BOARD={network,chen,classroom};
 })();

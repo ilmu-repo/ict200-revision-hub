@@ -26,7 +26,7 @@ self.onmessage = async ({data}) => {
       const task=practice.exercises.find(t=>t.id===data.exercise);
       const SQL = await engine;
       const result = data.preview
-        ? {expected:ICT200_PRACTICE_ENGINE.expected(SQL,practice,task)}
+        ? ICT200_PRACTICE_ENGINE.previews(SQL,practice,task)
         : ICT200_PRACTICE_ENGINE.grade(SQL,practice,task,data.sql,data.check);
       self.postMessage({id:data.id,...result});
     }catch(e){self.postMessage({id:data.id,error:String(e.message||e)});}
@@ -39,6 +39,7 @@ self.onmessage = async ({data}) => {
   try {
     const SQL = await engine;
     const input = ICT200_SQL_CORE.inspect(data.sql.trim());
+    ICT200_SQL_CORE.validateMysqlSelect(input.sql,dataset.tables);
     const sql = ICT200_SQL_CORE.mysqlSelect(input.sql);
     base = openDatabase(SQL,dataset);
     const start = performance.now();
@@ -60,7 +61,10 @@ self.onmessage = async ({data}) => {
         const variantExpected = ICT200_SQL_CORE.query(checkCopy,model);
         const variantActual = ICT200_SQL_CORE.query(checkCopy,sql);
         const variant = ICT200_SQL_CORE.compare(variantExpected,variantActual,exercise,input.ordered);
-        if (!variant.ok) response.comparison = {ok:false,message:"Your grid matches the lab rows. The query gave a different result on a second sample, so check that it follows the rule for new rows too. " + variant.message};
+        if (!variant.ok) {
+          response.comparison = {ok:false,message:"Your lab sample is correct. Compare the grids from the second sample below. " + variant.message};
+          response.secondSample = {actual:variantActual,expected:variantExpected};
+        }
       }
     }
     self.postMessage({id:data.id,...response});

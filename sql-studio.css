@@ -183,6 +183,8 @@ html[data-look="night"] .sql-studio { --sql-outline: #789ba1; }
 .sql-studio .sql-grid { max-height: 21rem; overscroll-behavior: contain; }
 .sql-studio .sql-grid caption { overflow-wrap: anywhere; }
 .sql-guidance { margin-top: .55rem; }
+.sql-answer-heading { margin: .65rem 0 .25rem; font-size: .95rem; }
+.sql-preview-grid>.sql-grid + .sql-grid { margin-top: .55rem; }
 .sql-draft-actions { margin-top: .65rem; padding-top: .5rem; border-top: 1px solid var(--line); }
 .sql-studio .sql-highlight { padding-inline-end: 2rem; }
 .sql-studio .sql-studio-progress { margin-block: .65rem .12rem; }

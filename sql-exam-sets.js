@@ -74,6 +74,14 @@ FROM GAME_TEAM
 GROUP BY TeamID
 ORDER BY TotalScore DESC, TeamID
 LIMIT 3;`;
+  const rankingByName = `SELECT T.TeamName, SUM(G.Score) AS TotalScore
+FROM GAME_TEAM AS G
+JOIN TEAM AS T
+    ON G.TeamID = T.TeamID
+GROUP BY T.TeamID, T.TeamName
+ORDER BY TotalScore DESC, T.TeamID
+LIMIT 3;`;
+  const bestGameScore = sql => sql.replace("SUM(","MAX(").replaceAll("TotalScore","BestScore");
   const playerCoach = `SELECT T.TeamName, P.PlayerNo, P.PlayerName,
        C.CoachFName, C.CoachLName
 FROM TEAM AS T
@@ -136,16 +144,17 @@ WHERE TeamID = 'T005';`,
       part:"d", title:"Find the three top-scoring teams", marks:3, kind:"SELECT",
       prompt:"Find the three teams with the highest score.",
       sql:ranking, projections:[[0]], fetchFirst:true,
-      alternateSql:`SELECT T.TeamName, SUM(G.Score) AS TotalScore
-FROM GAME_TEAM AS G
-JOIN TEAM AS T
-    ON G.TeamID = T.TeamID
-GROUP BY T.TeamID, T.TeamName
-ORDER BY TotalScore DESC, T.TeamID
-LIMIT 3;`,
-      note:"Use the total of each team’s scores across all games, as in the suggested scheme. If scores tie, place the lower TeamID first. The browser also accepts the scheme’s grouped subquery and DB2’s FETCH FIRST syntax.",
-      hint:"Combine each team’s scores before finding which three teams come first.",
-      explanation:"SUM adds each team’s scores. ORDER BY ranks the totals and uses TeamID for ties. LIMIT keeps the first three teams. The original DB2 solution uses a correlated subquery to count how many teams rank ahead."
+      answerLabel:"Total score across all games",
+      alternateSql:rankingByName,
+      otherAnswer:{
+        label:"Best score in a single game",
+        sql:bestGameScore(ranking),
+        alternateSql:bestGameScore(rankingByName),
+        explanation:"MAX finds the highest single-game score for each team. ORDER BY ranks those scores, then LIMIT keeps the top three teams."
+      },
+      note:"The suggested scheme accepts two meanings of highest score. Rank teams by their total across all games or by their best single game. For a tie, use the lower TeamID first.",
+      hint:"Decide what highest score means in your answer. Use SUM for a team’s total or MAX for its best game.",
+      explanation:"SUM adds each team’s scores. ORDER BY ranks the totals and uses TeamID for ties. LIMIT keeps the first three teams."
     },
     {
       part:"e", title:"Show The Red Warrior’s players and coach", marks:4, kind:"SELECT",
