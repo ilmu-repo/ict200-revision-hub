@@ -26,7 +26,7 @@
     if(route==="erd"&&!erd) {
       await load("turq-water.js");
       await load("exam-archive-data.js");
-      await load("exam-evidence.js");await load("exam-archive.js");
+      await load("exam-evidence.js");await load("erd-question-hints.js");await load("exam-archive.js");
       await load("erd-practice-archive.js");await load("erd-practice-layouts.js");
       await load("erd-practice-board.js");await load("erd-studio.js");
       erd=window.ICT200_ERD;

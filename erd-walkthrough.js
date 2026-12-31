@@ -63,21 +63,6 @@
     blue:["#185ABD","#EAF1FD"],green:["#006B58","#E7F5EF"],purple:["#7030A0","#F1EAF8"],
     orange:["#A44200","#FFF0DE"],pink:["#AD1958","#FCE9F1"]
   };
-  const rules={
-    clinic:[
-      ["green","unique appointment ID|unique patient ID|unique doctor ID|appointment date|appointment time|phone number|name|specialty|AppointmentID|PatientID|DoctorID|PatientName|DoctorName|AppointmentDate|AppointmentTime|Phone|FK1|FK2|PK"],
-      ["orange","before they have any appointments|exactly one|zero or many|several|no visits"],
-      ["purple","may book|may attend|attended by|may see|repeat visit|both links|dashed lines"],
-      ["blue","patients?|doctors?|appointments?"]
-    ],
-    eerd:[
-      ["green","unique member ID|phone number|name(?! the membership)|main area of interest|preferred donation method|whether each member is registered|whether the member is registered|MemberID|MemberName|Phone|InterestArea|DonationMethod|IsVolunteer|IsDonor|discriminators?|inherited keys|FK1|PK"],
-      ["pink","not registered for either role|every member must register|every member must have a role|neither role is required|partial completeness|total completeness|one bar|two bars|at least one|No/No"],
-      ["orange","not allowed to register for both roles|may register for both roles|or both|both roles are allowed|cannot hold both at once|overlapping membership|disjoint membership|exactly one role|at most one|Yes/Yes"],
-      ["purple","volunteers?|donors?|subtypes?"],
-      ["blue","members?|supertype"]
-    ]
-  };
   function legend(ex){
     if(ex.type==="mixed") return '<div class="colour-key" aria-label="Colour key">'+[
       ["blue","Entity / supertype"],["green","Attribute / key"],["purple","Relationship / subtype"],
@@ -91,40 +76,17 @@
     const [ink,bg]=palette[c];
     return '<mark style="color:'+ink+';background:'+bg+'" title="'+esc(label)+'">'+esc(t)+'</mark>';
   }
+  const hintColours={entity:"blue",attr:"green",subtype:"purple",rule:"orange",bars:"pink"};
+  const hintLabels={entity:"Entity",attr:"Attribute or key",subtype:"Relationship or subtype",rule:"Participation",bars:"Completeness"};
+  const annotations=new WeakMap();
   function annotate(value,ex){
-    if(ex.type==="mixed"){
-      const patterns=[
-        ["green","Attribute / key",Object.values(ex.schema).flatMap(s=>Object.keys(s.fields)).concat(["model ID","rental account number","product serial number","IC number","start date","rental period","monthly payment amount","monthly payments","payment package","salary number","bank account number","bank name","water capacity","name","address","phone number","email","occupation","description","ID","PK","FK[123]","discriminator"]).join("|")],
-        ["pink","Completeness","must be specified|required package|rules out neither|two bars|total completeness"],
-        ["orange","Participation / membership","two payment package options|one agent only|many customers|more than one|cannot use both|exactly one|zero or many|disjoint"],
-        ["purple","Relationship / subtype","salary deductions?|auto-debit(?: deductions)?|SALARY_DEDUCTION|AUTO_DEBIT|managed by|rented by|can be rented|may rent|dashed links"],
-        ["blue","Entity / supertype","PRODUCT_MODEL|PRODUCT_UNIT|water filter (?:product )?models?|physical unit|customers?|rentals?|agents?"]
-      ];
-      const matcher = new RegExp("\\b(?:"+patterns.map(a=>"("+a[2]+")").join("|")+")\\b","gi");
-      let pos=0,html="";
-      for(const m of value.matchAll(matcher)){
-        const [col,label]=patterns[m.slice(1).findIndex(Boolean)];
-        html+=esc(value.slice(pos,m.index))+paint(m[0],col,label);pos=m.index+m[0].length;
-      }
-      return html+esc(value.slice(pos));
+    if(!annotations.has(ex)){
+      annotations.set(ex,window.ICT200_ERD_QUESTION_HINTS.native(ex,
+        (text,kind)=>paint(text,hintColours[kind],hintLabels[kind])));
     }
-    const specs=rules[ex.type==="erd"?"clinic":"eerd"];
-    const labels=ex.type==="erd"?["Attribute or key","Participation","Relationship","Entity"]:["Attribute or key","Completeness","Membership","Subtype","Supertype"];
-    const parts=specs.map(([,pattern])=>"("+pattern+")");
-    if(ex.type==="eerd") parts.push("(Role|[do])");
-    const re=new RegExp("\\b(?:"+parts.join("|")+")\\b","gi");
-    let out="",end=0;
-    for(const m of value.matchAll(re)){
-      const n=m.slice(1).findIndex(Boolean);
-      let term;
-      if(n<specs.length) term=paint(m[0],specs[n][0],labels[n]);
-      else if(m[0]==="Role") term=paint(m[0],"green","Discriminator");
-      else if(m[0]==="d"||m[0]==="o") term=paint(m[0],"orange","Membership");
-      else term=esc(m[0]);
-      out+=esc(value.slice(end,m.index))+term;end=m.index+m[0].length;
-    }
-    return out+esc(value.slice(end));
+    return annotations.get(ex)(value);
   }
+
   const svgText = (x,y,value,attrs="") => '<text x="'+x+'" y="'+y+'" '+attrs+'>'+esc(value)+'</text>';
   const stroke = (d,extra="") => '<path d="'+d+'" fill="none" stroke="#28666c" stroke-width="2.6" '+extra+'/>';
   function box(x,y,w,name,fields,fill){

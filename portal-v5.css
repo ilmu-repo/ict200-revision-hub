@@ -575,10 +575,11 @@ html[data-look] body.erd-studio-page .erd-title{font-family:var(--v5-face);color
   #app .erd-recall-tiles{display:inline-flex}
 }
 #app .erd-question-header:has(.erd-topbar button[aria-expanded="true"]){position:relative;z-index:22}
-.erd-workspace[data-hints="off"] .archive-paper :is(mark,i[aria-hidden="true"]){
-  background:transparent;color:inherit
+.erd-workspace[data-hints="off"] .erd-study-question mark{
+  background:transparent;color:inherit;padding:0;pointer-events:none
 }
-.erd-workspace[data-hints="off"] .archive-paper .arc-legend{display:none}
+.erd-workspace[data-hints="off"] .erd-study-question :is(.arc-legend,.source-scan i){display:none}
+.erd-study-question .erd-hint-switch{width:max-content;min-height:44px}
 .erd-archive-practice{min-width:0}
 #app .erd-case-checks{
   border:1px solid var(--portal-line);border-radius:.65rem;margin:0 0 .5rem;background:var(--portal-panel);

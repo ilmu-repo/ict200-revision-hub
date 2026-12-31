@@ -1,4 +1,4 @@
-const CACHE = "ict200-revision-v5-13";
+const CACHE = "ict200-revision-v5-14";
 const CORE = [
   "./",
   "index.html",
@@ -7,6 +7,7 @@ const CORE = [
   "erd-studio.css",
   "erd-navigation.css",
   "erd-practice-layouts.js",
+  "erd-question-hints.js",
   "normalization-workshop.css",
   "sql-studio.css",
   "content.js",

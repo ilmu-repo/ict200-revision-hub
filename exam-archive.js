@@ -2,26 +2,22 @@
   "use strict";
   const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const titles=c=>c.walk.map(stage=>stage.title);
-  function paper(c,open,colour=true){ if(c.adapted)return '<details class="source-paper erd-disclosure" '+(open?'open':' ')+'><summary>Practice scenario · '+esc(c.ref)+'</summary><div class="erd-disclosure-body">'+c.prompt.map(x=>'<p>'+esc(x)+'</p>').join("")+'</div></details>';
+  const hints=globalThis.ICT200_ERD_QUESTION_HINTS;
+  const marked=(text,exercise)=>hints.archive(exercise)(text);
+  function paper(c,open,colour=true){
+    const legend=colour?hints.legend(c.hierarchy.length>0):"";
+    const highlight=colour?hints.archive(c):esc;
+    const paragraph=text=>'<p>'+highlight(text)+'</p>';
+    if(c.adapted)return '<details class="source-paper erd-disclosure" '+(open?'open':'')+'><summary>Practice scenario · '+esc(c.ref)+'</summary><div class="erd-disclosure-body">'+legend+c.prompt.map(paragraph).join("")+'</div></details>';
     const marks=src=>colour?(globalThis.ICT200_EVIDENCE?.[src]||[]).map(([k,x,y,w,h])=>'<i aria-hidden="true" class="arc-'+k+'" style="left:'+x+'%;top:'+y+'%;width:'+w+'%;height:'+h+'%"></i>').join(''):'';
-    const legend=colour?'<p class="arc-legend" role="group" aria-label="Colour hint key"><span class="arc-entity">Entity</span> <span class="arc-attr">Attribute or key</span> <span class="arc-subtype">Relationship or subtype</span> <span class="arc-rule">Participation</span>'+(c.hierarchy.length?' <span class="arc-bars">Completeness</span>':'')+'</p>':"";
     const equivalent=globalThis.ICT200_EXAM_TEXT?.[c.id];
-    const paragraphs=equivalent?.text.trim().split(/\n+/).map(s=>'<p>'+(colour?marked(s,c):esc(s))+'</p>').join("") ?? "";
-    const figure=equivalent?.figure?'<section class="arc-readable-figure"><h3>Figure in words</h3>'+equivalent.figure.trim().split(/\n+/).map(s=>'<p>'+esc(s)+'</p>').join("")+'</section>':"";
+    const paragraphs=equivalent?.text.trim().split(/\n+/).map(paragraph).join("") ?? "";
+    const figure=equivalent?.figure?'<section class="arc-readable-figure"><h3>Figure in words</h3>'+equivalent.figure.trim().split(/\n+/).map(paragraph).join("")+'</section>':"";
     return '<details class="source-paper archive-paper erd-disclosure" '+(open?'open':'')+'><summary>Read the original exercise</summary><div class="erd-disclosure-body"><p class="arc-source-ref">'+esc(c.term)+' · '+esc(c.ref)+' · '+(c.pages.length>1?'pp. ':'p. ')+c.pages.map(p=>p[0]).join('–')+'</p>'+
       legend+paragraphs+figure+'<details class="arc-scans" '+(equivalent?'':'open')+'><summary>Printed pages</summary>'+
       c.images.map((src,i)=>'<a class="source-scan" href="'+src+'" target="_blank" rel="noopener"><img loading="lazy" src="'+src+'" alt="'+esc(c.title)+' · open printed question, page '+c.pages[i][0]+' in a new tab">'+marks(src)+'</a>').join("")+'</details></div></details>';
   }
   const list=items=>'<ul class="teaching-points">'+items.map(x=>'<li>'+x+'</li>').join("")+'</ul>';
-  function marked(s,c){
-    const names=Object.keys(c.entities),fields=Object.values(c.entities).flat().map(f=>f.name);
-    const words=new Map([...fields.map(f=>[f.toLowerCase(),"attr"]),...names.map(n=>[n.toLowerCase(),"entity"]),...names.map(n=>[n.toLowerCase().replaceAll("_"," "),"entity"]),...["disjoint","overlapping","exclusive","exactly one","at least one","multiple","many","optional"].map(w=>[w,"rule"]),...["total","partial","two bars","one bar"].map(w=>[w,"bars"]),["subtype","subtype"]]);
-    for(const [, , , ,kids] of c.hierarchy)for(const [name,value] of Object.entries(kids)){words.set(name.toLowerCase(),"subtype");words.set(value.toLowerCase(),"subtype");}
-    const patterns=[...words.keys()].sort((a,b)=>b.length-a.length).map(w=>w.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"));
-    if(!patterns.length)return esc(s);
-    const rx=new RegExp("\\b("+patterns.join("|")+")\\b","gi");
-    let html="",at=0;for(const m of s.matchAll(rx)){html+=esc(s.slice(at,m.index))+'<mark class="arc-'+words.get(m[0].toLowerCase())+'">'+esc(m[0])+'</mark>';at=m.index+m[0].length;}return html+esc(s.slice(at));
-  }
   let fixedLayout=false;
   try{fixedLayout=window.ICT200_STORE.getItem("ict200.erd.fixedLayout")==="on";}catch{}
   const svgCache=new Map();

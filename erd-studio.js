@@ -493,8 +493,17 @@
         scenario=template.content.firstElementChild;
         scenario.querySelector("summary").textContent="Read the full question";
       } else {
-        exercise.scenario.forEach(paragraph => passage.append(el("p", null, paragraph)));
-        exercise.questions.forEach(paragraph => passage.append(el("p", "erd-task", paragraph)));
+        const hints=window.ICT200_ERD_QUESTION_HINTS;
+        const annotate=hints.native(exercise);
+        passage.insertAdjacentHTML("beforeend",hints.legend(mixed||exercise.type==="eerd"));
+        function paragraph(text,className){
+          const node=el("p",className);
+          node.innerHTML=annotate(text);
+          passage.append(node);
+        }
+        exercise.scenario.forEach(text=>paragraph(text));
+        exercise.connectivities?.forEach(([, , , , rule])=>paragraph(rule));
+        exercise.questions.forEach(text=>paragraph(text,"erd-task"));
         if(exercise.connectivities){
           passage.append(link("Original exam question","past-papers/feb2026-question.pdf#page=6","button secondary"));
         }
@@ -545,7 +554,9 @@
       const selection = el("p", "erd-selection");
       selection.setAttribute("role", "status");
       const paletteHeader = el("div","erd-bank-heading");
-      paletteHeader.append(groupLabel,hintLabel);
+      paletteHeader.append(groupLabel);
+      if(exercise.reading)scenario.querySelector(".erd-disclosure-body").prepend(hintLabel);
+      else paletteHeader.append(hintLabel);
       palette.append(paletteHeader,search,paletteContent,noMatches);
       const board = el("div", "erd-board " + (exercise.board==="network" ? "erd-board-network" :
         exercise.board ? "" : mixed ? "erd-board-exam" : exercise.type === "erd" ? "erd-board-relations" : "erd-board-hierarchy"));
