@@ -165,8 +165,6 @@ body[data-portal-section="home"] .portal-bar a[data-portal-route="search"]{displ
 .v5-diagram-dialog{color:#152341;background:#fff;border:1px solid #bbc7dd;border-radius:.8rem;padding:.85rem;width:96vw;max-width:96vw;max-height:95dvh;overflow:auto}
 .v5-diagram-dialog::backdrop{background:#101933aa}
 .v5-diagram-dialog svg{display:block;height:auto;margin:.75rem auto;max-width:none;min-width:min(46rem,130vw);width:100%}
-.norm-extra-diagram {gap:0}
-.norm-extra-diagram > .norm-diagram-entity{align-content:start}
 .norm-diagram-entity{border-radius:0;border-color:#547482;padding:0;background:var(--portal-panel)}
 .norm-diagram-entity h4{padding:.6rem .52rem;background:#185abd;color:white}
 .norm-diagram-entity ul{padding:.35rem .52rem}

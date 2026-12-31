@@ -28,3 +28,9 @@ The browser checks used Chromium and simulated screen sizes and touch input. A p
 - Checked the full UNF answer for all eight exam cases at 320 and 390 px. Rejected incomplete answers, flattened or wrongly nested repeating groups, and braces around an atomic December 2018 report.
 - Checked the eight interactive Crow's Foot diagrams at 390 px and the stage navigation and legacy draft migration at 320 px. Tested entity and attribute placement, key roles, FK numbering, both relationship ends, identifying and non-identifying lines, retry feedback and restored drafts.
 - Kept the December 2018 ERD as extra practice with no exam marks. Retained previously saved relationship choices and 3NF drafts. The expanded UNF and diagram stages require a new check.
+
+### Normalization answer review follow-up
+
+- Compared all eight UNF models and 52 Crow's Foot ends with the suggested schemes and course notes. Verified the nested Facility group and the four one-or-more line or assignment relationships.
+- Checked that the December 2018 worked cards show all fields and share their row alignment with the three connectors. Checked the layout and independent horizontal scrolling at 320, 390, 940 and 1366 px.
+- Checked the printed grouping guidance and page 9 links for December 2019 and February 2025. Confirmed the July 2024 3NF and ERD worked answers state the UNIQUE constraint on PATIENT.BedNo.

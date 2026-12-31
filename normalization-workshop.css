@@ -266,8 +266,8 @@ html[data-look="night"] :is(.norm-workshop,.norm-exam) { --norm-outline: #789ba1
 .norm-jump-answer { margin-inline-start: .25rem; }
 .norm-extra-diagram {
   display: grid;
-  grid-template-columns: minmax(10rem,1fr) minmax(7rem,.7fr) minmax(13rem,1.2fr);
-  align-items: center;
+  grid-template-columns: minmax(12rem,1fr) minmax(7rem,.7fr) minmax(13rem,1.2fr);
+  row-gap: .55rem;
   overflow: auto;
   min-width: 0;
   max-height: 32rem;
@@ -275,17 +275,13 @@ html[data-look="night"] :is(.norm-workshop,.norm-exam) { --norm-outline: #789ba1
   border: 1px solid var(--norm-outline);
   border-radius: 8px;
 }
-.norm-diagram-parents, .norm-diagram-connectors {
-  display: grid;
-  grid-template-rows: 10rem 6rem 7rem;
-  gap: .55rem;
-  align-items: center;
-}
 .norm-diagram-entity { padding: .5rem; border: 1px solid var(--norm-outline); background: var(--wash); border-radius: 6px; }
-.norm-extra-diagram > .norm-diagram-entity { display: grid; align-content: center; align-self: stretch; }
+.norm-extra-diagram > .norm-diagram-entity { grid-column: 1; overflow-wrap: anywhere; }
+.norm-extra-diagram > .norm-diagram-child { grid-column: 3; }
 .norm-diagram-entity h4 { margin: 0; font: bold .86rem/1.2 Consolas,monospace; }
 .norm-diagram-entity ul { margin: .3rem 0 0; padding-left: .2rem; list-style: none; font: .84rem/1.35 Consolas,monospace; }
-.norm-diagram-connector { text-align: center; font-size: .8rem; }
+.norm-diagram-connector { grid-column: 2; align-self: center; position: relative; text-align: center; font-size: .8rem; }
+.norm-diagram-connector > span { position: absolute; inset-inline: 0; bottom: calc(50% + .65rem); line-height: 1.2; }
 .norm-diagram-connector svg { display: block; width: 100%; }
 .norm-diagram-connector svg :is(path,circle), .norm-symbol-circle { stroke: currentColor; stroke-width: 1.7; fill: var(--paper); }
 .norm-diagram-connector svg path { fill: none; }

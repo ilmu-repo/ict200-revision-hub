@@ -12,6 +12,17 @@
   const numberLabels = { "1": "Exactly one", "0..1": "Zero or one", "0..*": "Zero or many", "1..*": "One or more" };
   const multiplicities = ["1", "0..1", "0..*", "1..*"];
   const dependencyLabels = ["Full", "Partial", "Transitive"];
+  const printedUnf = {
+    dec2019:{
+      prompt:"Keep the braces exactly where they are in the printed COMPETITION relation.",
+      explanation:"The paper places position, Result and recordholder outside the braces. In 1NF, match position and Result to the athlete’s entry in that sport. The record holder belongs to the sport."
+    },
+    feb2025:{
+      prompt:"Use braces for the printed detail rows under each contract heading. Keep each field where it appears in the report, even when its value is the same on several rows.",
+      explanation:"The printed staff rows include HotelCode, HotelName and HotelLocation, so all three stay inside the braces in UNF. With one hotel per contract, the later stages move those details to CONTRACT and then separate the hotel name and location into HOTEL."
+    }
+  };
+  const uniqueBed = "Add a UNIQUE constraint to the foreign key PATIENT.BedNo. Each current patient has one bed, and a bed can have zero or one current patient.";
   const fieldPattern = /^(!\s*)?([A-Za-z_][A-Za-z0-9_]*)(?:\s*\*\s*([1-9]\d*)?(?:\s*\[FK([1-9]\d*)\])?)?$/i;
   const equal = (a,b) => a.length === b.length && [...a].sort().join("|") === [...b].sort().join("|");
   const tokens = text => text.trim().replace(/^\((.*)\)$/s,"$1").split(/[+,\s]+/).filter(Boolean).map(x => x.toLowerCase());
@@ -229,11 +240,11 @@
       })));
       return card;
     }
-    const parents = P.el("div",null,"norm-diagram-parents");
-    const connectors = P.el("div",null,"norm-diagram-connectors");
-    for (const link of links) {
-      parents.append(entity(tables.find(table => table.name === link.parent)));
+    links.forEach((link,index)=>{
+      const parent=entity(tables.find(table=>table.name===link.parent));
+      parent.style.gridRow=String(index+1);
       const connector = P.el("div",null,"norm-diagram-connector");
+      connector.style.gridRow=parent.style.gridRow;
       const svg = document.createElementNS("http://www.w3.org/2000/svg","svg");
       svg.setAttribute("viewBox","0 0 132 24");
       svg.setAttribute("aria-hidden","true");
@@ -248,9 +259,12 @@
       circle.setAttribute("r","4");
       svg.append(path,ends,circle);
       connector.append(P.el("span",link.verb),svg);
-      connectors.append(connector);
-    }
-    board.append(parents,connectors,entity(tables.find(table => table.name === "MAINTENANCE")));
+      board.append(parent,connector);
+    });
+    const child=entity(tables.find(table=>table.name==="MAINTENANCE"));
+    child.classList.add("norm-diagram-child");
+    child.style.gridRow="1 / span "+links.length;
+    board.append(child);
     box.append(board);
   }
 
@@ -328,6 +342,7 @@
       const index = state.active;
       const key = route();
       const stage = stages[index][1];
+      const printGrouping = index===2 ? printedUnf[code] : null;
       const links = index === 6 ? relationships(model) : [];
       const worked = state.view === "worked";
       if(index===6 && !worked && !window.ICT200_ERD){
@@ -415,6 +430,7 @@
         else if (index === 1) box.append(P.list(model.dependencies.map((text,i) => P.el("span",dependencyLabels[classify(model,i)] + " · " + text))));
         else if (index === 6) {
           box.append(P.el("p","Use the 3NF relations as entities. Draw a solid identifying line when the foreign key is part of the child’s primary key, or a dashed line when it is outside that key."));
+          if(code==="jul2024")box.append(P.el("p",uniqueBed));
           if (model.erd) box.append(P.link("Open worked Crow’s Foot diagram","#erd/" + model.erd + "/answer","button secondary"));
           else extraDiagram(box,model,links,P);
           box.append(P.list(links.map(link => P.el("span",
@@ -425,6 +441,8 @@
           const rows = index===2 ? [unfRow(model)] : model.relations[stage];
           if (index===2 && !model.relations.UNF.length) box.append(P.el("p","All fields in the original report are atomic, so the report has no repeating group."));
           for (const row of rows) appendSchema(box,row,P);
+          if(printGrouping)box.append(P.el("p",printGrouping.explanation));
+          if(index===5 && code==="jul2024")box.append(P.el("p",uniqueBed));
           if (index > 2) box.append(P.el("p","Bold underlined fields make up the primary key. Type ! before each PK field in Practise. Type * after a foreign key, with distinct numbers for multiple FKs in the same table."));
         }
         return;
@@ -445,7 +463,9 @@
       const prompts = [
         "Which fields together identify one row in 1NF?",
         "Classify each dependency using the smallest determinant.",
-        "Write one relation with all the original report fields. Put each repeating group in braces, and nest braces for groups inside groups. Use ! before a report header key when one is shown. Leave out braces when every field is atomic.",
+        printGrouping ? "Write one relation with all the original report fields. " + printGrouping.prompt +
+          " Use ! before the report header key." :
+          "Write one relation with all the original report fields. Put each repeating group in braces, and nest braces for groups inside groups. Use ! before a report header key when one is shown. Leave out braces when every field is atomic.",
         "Write one relation per line with its fields in parentheses. Use ! before each primary-key field.",
         "Remove partial dependencies. Use ! for each PK field and * for each FK. Number separate FKs in the same relation.",
         "Remove transitive dependencies. Use ! for each PK field and * for each FK. Number separate FKs in the same relation."
@@ -453,6 +473,12 @@
       const tip = P.el("p",prompts[index]);
       tip.id = "norm-step-prompt";
       box.append(tip);
+      if(printGrouping){
+        const printed=P.link("Open the printed report (PDF)","past-papers/"+code+"-question.pdf#page=9");
+        printed.target="_blank";
+        printed.rel="noopener";
+        box.append(printed);
+      }
       if(index===2)box.append(P.el("p","Example: REPORT(!HeaderID, Date, {ItemID, Quantity})","norm-example"));
       if (index > 2 && index < 6) box.append(P.el("p","Example: ORDER_LINE(!OrderID*1, !ProductID*2, Quantity)","norm-example"));
       const form = P.el("form",null,"norm-exam-form");
