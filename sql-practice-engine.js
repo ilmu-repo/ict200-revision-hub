@@ -1,7 +1,7 @@
 /* Each attempt uses its own in-memory database. Both copies start at the question's stated point. */
 (() => {
   const core=globalThis.ICT200_SQL_CORE;
-  const stringFunctions = ["CONCAT","CONCAT_WS","FORMAT","LOWER","UPPER","LCASE","UCASE","SUBSTR","SUBSTRING","REPLACE","TRIM","PRINTF","LTRIM","RTRIM"];
+  const stringFunctions = ["CONCAT","CONCAT_WS","FORMAT","LOWER","UPPER","LCASE","UCASE","SUBSTR","SUBSTRING","REPLACE","TRIM","PRINTF","LTRIM","RTRIM","CHAR_LENGTH"];
   const dateFunctions = ["YEAR","DATE_FORMAT","EXTRACT","STRFTIME"];
   const requiredFunctions = {
     "hire-g":[stringFunctions,"a string function"],
@@ -14,15 +14,7 @@
     const db=new SQL.Database();
     try{
       db.run("PRAGMA foreign_keys=ON");
-      db.create_function("YEAR",v=>v==null?null:Number(String(v).slice(0,4)));
-      db.create_function("DATE_FORMAT",(v,format)=>v==null?null:format.replace(/%[Ymd]/g,k=>String(v).slice(...({"%Y":[0,4],"%m":[5,7],"%d":[8,10]}[k]))));
-      db.create_function("UCASE",v=>v==null?null:String(v).toUpperCase());
-      db.create_function("LCASE",v=>v==null?null:String(v).toLowerCase());
-      db.create_function("CONCAT",(...values)=>values.includes(null)?null:values.join(""));
-      db.create_function("CONCAT_WS",(...args)=>{
-        const [separator,...values] = args;
-        return separator===null?null:values.filter(value=>value!==null).join(separator);
-      });
+      core.registerMysqlFunctions(db);
       db.run(ds.schema);
       for(const t of ds.tables){
         const cmd="INSERT INTO "+t.name+" VALUES ("+t.fields.map(()=>"?").join(",")+")";
@@ -86,9 +78,7 @@
       const words=source.replace(/'(?:''|[^'])*'|"(?:[^"]|"")*"|\/\*[\s\S]*?\*\/|(?:--|#)[^\n]*/g," ").toUpperCase();
       if(/\bJOIN\b/.test(words) && !/\b(?:LEFT|RIGHT|FULL|CROSS)\s+(?:OUTER\s+)?JOIN\b/.test(words))input.techniques.add("JOIN");
       if(/\bLEFT\s+(?:OUTER\s+)?JOIN\b/.test(words))input.techniques.add("LEFT JOIN");
-      // Translate MySQL’s EXTRACT(YEAR FROM value) to the browser engine’s YEAR().
-      const sql = input.functions.has("EXTRACT") ? input.sql.replace(/'(?:''|[^'])*'|"(?:[^"]|"")*"|`(?:[^`]|``)*`|\/\*[\s\S]*?\*\/|--[^\n]*|\bEXTRACT\s*\(\s*YEAR\s+FROM\s+/gi,
-        match => /^EXTRACT/i.test(match) ? "YEAR(" : match) : input.sql;
+      const sql = core.mysqlSelect(input.sql);
       const portable = task.fetchFirst
         ? sql.replace(/\s+FETCH\s+(?:FIRST|NEXT)\s+(\d+)\s+ROWS?\s+ONLY\s*(;?)\s*$/i, " LIMIT $1$2")
         : sql;

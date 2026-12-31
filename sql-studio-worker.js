@@ -8,6 +8,7 @@ function openDatabase(SQL, dataset, secondSample = false) {
   try {
     db.run("PRAGMA foreign_keys=ON;");
     db.run("ATTACH DATABASE ':memory:' AS THEMEPARKDB;");
+    ICT200_SQL_CORE.registerMysqlFunctions(db);
     db.run(dataset.seed);
     if(secondSample) db.run(dataset.fixture);
     db.run("PRAGMA query_only=ON;");
@@ -38,13 +39,15 @@ self.onmessage = async ({data}) => {
   try {
     const SQL = await engine;
     const input = ICT200_SQL_CORE.inspect(data.sql.trim());
+    const sql = ICT200_SQL_CORE.mysqlSelect(input.sql);
     base = openDatabase(SQL,dataset);
     const start = performance.now();
-    const actual = ICT200_SQL_CORE.query(base,input.sql);
+    const actual = ICT200_SQL_CORE.query(base,sql);
     const elapsed = performance.now()-start;
     const response = {actual,elapsed};
     if (data.check) {
-      const expected = ICT200_SQL_CORE.query(base,exercise.sql);
+      const model = ICT200_SQL_CORE.mysqlSelect(exercise.sql);
+      const expected = ICT200_SQL_CORE.query(base,model);
       const comparison = ICT200_SQL_CORE.compare(expected,actual,exercise,input.ordered);
       response.expected = expected;
       response.comparison = comparison;
@@ -54,8 +57,8 @@ self.onmessage = async ({data}) => {
       }
       if (response.comparison.ok) {
         checkCopy = openDatabase(SQL,dataset,true);
-        const variantExpected = ICT200_SQL_CORE.query(checkCopy,exercise.sql);
-        const variantActual = ICT200_SQL_CORE.query(checkCopy,input.sql);
+        const variantExpected = ICT200_SQL_CORE.query(checkCopy,model);
+        const variantActual = ICT200_SQL_CORE.query(checkCopy,sql);
         const variant = ICT200_SQL_CORE.compare(variantExpected,variantActual,exercise,input.ordered);
         if (!variant.ok) response.comparison = {ok:false,message:"Your grid matches the lab rows. The query gave a different result on a second sample, so check that it follows the rule for new rows too. " + variant.message};
       }
