@@ -41,7 +41,7 @@
     HOTEL:"Accommodation branch", INSTRUMENT:"Equipment being tracked", INVOICE:"Transaction document",
     INVOICE_LINE:"Item on the document", ITEM:"Item sold", KID_MEMBER:"Younger membership branch",
     LABORATORY:"Workroom holding instruments", LECTURER:"Person teaching", LOAN:"Borrowing agreement",
-    LONG_TERM:"Extended-stay branch", MAINTENANCE:"Service visit", MECHANIC:"Person servicing vehicles",
+    LONG_TERM:"Extended-stay branch", MAINTENANCE:"Service visit", MAINTENANCE_TYPE:"Kind of service performed", MECHANIC:"Person servicing vehicles",
     MEMBER:"Person registered with the organisation", MEMBERSHIP:"Person and group link", MENU:"Selection offered by a restaurant",
     MONITOR:"Animal and keeper assignment", OFFICER:"Person overseeing operations", ORDER:"Purchase record",
     ORDER_HEADER:"Transaction header", ORDER_ITEM:"Product listed on a purchase", ORDER_LINE:"Line on a purchase",
@@ -58,7 +58,7 @@
     STUDENT:"Person studying", SUPPLIER:"Provider of goods", SUPPLY:"Provider and material link",
     TEACHING:"Teaching assignment", TOY:"Item made for play", TOY_MANUFACTURER:"Company making the items",
     TRANSIENT:"Short-stay branch", TRAVEL_INSURANCE:"Coverage branch", TSHIRT:"Garment in the catalogue",
-    TSHIRT_ORDER:"Garment listed on a purchase", T_SHIRT:"Garment in the catalogue", VENUE:"Site hosting an event",
+    TSHIRT_ORDER:"Garment listed on a purchase", T_SHIRT:"Garment in the catalogue", VEHICLE:"Item being serviced", VENUE:"Site hosting an event",
     VILLA:"Property available to book", VILLA_FACILITY:"Amenity at one property",
     WARD:"Hospital unit", WAREHOUSE:"Goods storage site", WORKER:"Person assigned to a job",
     YOUTH_MEMBER:"Older membership branch", ZOOKEEPER:"Person caring for animals"

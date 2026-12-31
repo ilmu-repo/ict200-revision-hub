@@ -28,7 +28,7 @@
     return fields.includes(null) ? null : {name:match[1], fields};
   }
 
-  function compareRelations(value,model) {
+  function compareRelations(value,model,names) {
     const submitted = value.trim().split(/\n/).filter(row => row.trim()).map(relation);
     const expected = model.map(relation);
     if (submitted.includes(null)) return "Use one relation per line, with its fields separated by commas inside parentheses.";
@@ -47,21 +47,65 @@
       if (numbers.length > 1 && (numbers.includes(undefined) || new Set(numbers).size !== numbers.length)) {
         return "Use a different FK number for each reference in " + candidate.name + ", such as *1 and *2.";
       }
+      names?.set(table.name,candidate.name);
     }
     return "";
   }
 
-  function repeatingFields(rows) {
-    const fields = [];
-    for (const row of rows) {
-      let depth = 0;
-      for (const token of row.match(/\{|\}|[A-Za-z_]\w*/g) || []) {
-        if (token === "{") depth++;
-        else if (token === "}") depth--;
-        else if (depth) fields.push(token.toLowerCase());
-      }
+  function unfRow(model) {
+    return model.relations.UNF[0] || model.relations["1NF"][0].replaceAll("!","");
+  }
+
+  function readUnf(value) {
+    const input=value.match(/^\s*[A-Za-z_]\w*\s*\(([\s\S]*)\)\s*$/);
+    if(!input || input[1].length>5000)return null;
+    const pieces=input[1].match(/\s*(?:[{},]|!?\s*[A-Za-z_]\w*)\s*/gy)||[];
+    if(pieces.join("")!==input[1])return null;
+    const words=pieces.map(piece=>piece.replace(/\s/g,"").toLowerCase());
+    let index=0;
+    function group(){
+      const fields=[];
+      do {
+        const next=words[index++];
+        if(next==="{"){
+          const inner=group();
+          if(!inner || words[index++]!=="}")return null;
+          fields.push(inner);
+        } else if(next && /^[!a-z_]/.test(next))fields.push(next);
+        else return null;
+        if(words[index]!==",")return fields;
+        index++;
+      } while(index<words.length);
+      return null;
     }
-    return fields;
+    const fields=group();
+    return index===words.length ? fields : null;
+  }
+
+  function checkUnf(value,model) {
+    const actual=readUnf(value);
+    if(!actual)return "Write one relation in parentheses. Separate fields with commas and close each repeating group with }.";
+    const target=readUnf(unfRow(model).replace(/^(\w+)\s+([\s\S]+)$/,"$1($2)"));
+    const name=field=>field.replace(/^!/,"");
+    const expected=target.flat(Infinity).map(name);
+    const submitted=actual.flat(Infinity).map(name);
+    if(new Set(submitted).size!==submitted.length)return "List each report field once in its proper group.";
+    const missing=expected.filter(field=>!submitted.includes(field));
+    if(missing.length)return "Include every report field. Check the report for fields you left out.";
+    if(!equal(expected,submitted))return "Use only the fields in the original report.";
+    const signature=fields=>fields.map(field=>Array.isArray(field) ? "{"+signature(field)+"}" : name(field)).sort().join(",");
+    if(signature(actual)!==signature(target)){
+      return model.relations.UNF.length ? "Check which fields repeat together and whether any repeat inside another group." :
+        "Every field in this report is atomic. List the fields together without braces.";
+    }
+    const keys=fields=>fields.flat(Infinity).filter(field=>field.startsWith("!")).map(name);
+    const correctKeys=keys(target);
+    const marked=keys(actual);
+    const atomicKey=model.pk.map(field=>field.toLowerCase());
+    if(!equal(marked,correctKeys) && (model.relations.UNF.length || !equal(marked,atomicKey))){
+      return "Check which field identifies the original report header. Use ! only for the header key.";
+    }
+    return "";
   }
 
   function classify(model,index) {
@@ -85,6 +129,38 @@
       const link = links.find(item => item.child === table.name && item.fk === field.name);
       return link ? [{...link, number:field.number, identifying:field.pk}] : [];
     }));
+  }
+
+  function diagramFor(model,state,links) {
+    const tables=model.relations["3NF"].map(relation);
+    const names=new Map();
+    const checked=state.completed[5] && typeof state.answers[5]==="string" &&
+      !compareRelations(state.answers[5],model.relations["3NF"],names);
+    const displayNames=checked ? Object.fromEntries(names) : {};
+    const entities=Object.fromEntries(tables.map(({name,fields})=>[name,fields.map(field=>({
+      name:field.name,pk:field.pk,role:[field.pk?"PK":"",field.fk?"FK"+(field.number||""):""].filter(Boolean).join(", ")
+    }))]));
+    const archive=window.ICT200_EXAMS.find(caseModel=>caseModel.id===model.erd);
+    const exercise=window.ICT200_ERD_ARCHIVE_PRACTICE.adapt({
+      id:archive?.id || "normalization-dec2018",title:model.title+" · Crow’s Foot ERD",
+      entities,links:archive?.links || links,hierarchy:[],chen:[],slots:{}
+    });
+    exercise.displayNames=displayNames;
+    exercise.fkNumbers=Object.fromEntries(tables.map(({name,fields})=>[name,Object.fromEntries(
+      fields.filter(field=>field.number).map(field=>[field.name,Number(field.number)])
+    )]));
+    for(const [name,label] of Object.entries(displayNames))exercise.tiles["entity:"+name].label=label;
+    exercise.explanation="The entities, attributes, keys, relationship ends and line styles match the 3NF model.";
+    const prior=Array.isArray(state.answers[6]) ? state.answers[6] : [];
+    const ends=["one","zeroOne","zeroMany","oneMany"];
+    const initialPlaced={};
+    for(const link of exercise.linksForBoard){
+      const offset=links.findIndex(item=>item.child===link.child && item.parent===link.parent && item.fk===link.fk)*3;
+      if(offset<0)continue;
+      const values=[ends[prior[offset]],["solid","dashed"][prior[offset+2]],ends[prior[offset+1]]];
+      link.slots.forEach((id,i)=>{if(values[i])initialPlaced[id]=values[i];});
+    }
+    return {exercise,initialPlaced};
   }
 
   function appendSchema(container,row,P) {
@@ -201,7 +277,20 @@
       out.append(host);
       return;
     }
-    const existing = store.read(storageKey,{})[code] || {};
+    let existing = store.read(storageKey,{})[code] || {};
+    if(!existing.fullResponseStages){
+      const answers={...existing.answers};
+      const completed={...existing.completed};
+      if(typeof answers[2]==="string"&&!answers[2].includes("("))delete answers[2];
+      delete completed[2];
+      delete completed[6];
+      existing={...existing,answers,completed,fullResponseStages:true};
+      store.update(storageKey,{},all=>{all[code]=existing;});
+      store.update("ict200-portal-attempts",{},attempts=>{
+        delete attempts["normalize/"+code+"/unf"];
+        delete attempts["normalize/"+code+"/erd"];
+      });
+    }
     const state = {active:0, answers:{}, completed:{}, view:"practise", ...existing};
     const explicit = stages.findIndex(([key]) => key === stepSlug);
     if (explicit >= 0) state.active = explicit;
@@ -225,7 +314,10 @@
     function go(index,mode,focus) {
       if (!stages[index] || (index === state.active && mode === state.view)) return;
       const next = route(index,mode);
-      if (!P.syncRoute) { location.hash = "#" + next; return; }
+      if (!P.syncRoute || (index===6 && mode!=="worked" && !window.ICT200_ERD)) {
+        location.hash = "#" + next;
+        return;
+      }
       P.syncRoute(next);
       state.active = index;
       state.view = mode;
@@ -238,6 +330,10 @@
       const stage = stages[index][1];
       const links = index === 6 ? relationships(model) : [];
       const worked = state.view === "worked";
+      if(index===6 && !worked && !window.ICT200_ERD){
+        location.hash="#"+route();
+        return;
+      }
       save();
       const oldHelp = store.read("ict200-portal-assisted",{})["norm-" + code + "-" + index];
       if (state.completed[index]) P.recordPass?.(key,{assisted:state.completed[index] === "Completed with help"});
@@ -303,6 +399,17 @@
         P.button("Next step",() => go(index+1,state.view)) : P.link("Back to cases","#normalize","button secondary"));
       answerColumn.append(navigation);
 
+      function completeStep(){
+        const helped=P.isAssisted(key);
+        const independent=state.completed[index]==="Completed" || !helped;
+        state.completed[index]=independent ? "Completed" : "Completed with help";
+        P.recordPass?.(key,{assisted:helped});
+        P.resolve(key);
+        save({complete:index});
+        picker.options[index].textContent=(index+1)+". "+stage+" ✓";
+        return independent;
+      }
+
       if (worked) {
         if (index === 0) box.append(P.el("p",model.pk.join(" + "),"norm-schema"));
         else if (index === 1) box.append(P.list(model.dependencies.map((text,i) => P.el("span",dependencyLabels[classify(model,i)] + " · " + text))));
@@ -315,26 +422,38 @@
             link.child + " (" + numberLabels[link.ends[1]].toLowerCase() + ") · " +
             (link.identifying ? "identifying" : "non-identifying") + " · " + link.fk + " *" + link.number))));
         } else {
-          const rows = model.relations[stage];
-          if (!rows.length) box.append(P.el("p","This report is already atomic. There is no repeating group to split."));
+          const rows = index===2 ? [unfRow(model)] : model.relations[stage];
+          if (index===2 && !model.relations.UNF.length) box.append(P.el("p","All fields in the original report are atomic, so the report has no repeating group."));
           for (const row of rows) appendSchema(box,row,P);
           if (index > 2) box.append(P.el("p","Bold underlined fields make up the primary key. Type ! before each PK field in Practise. Type * after a foreign key, with distinct numbers for multiple FKs in the same table."));
         }
         return;
       }
 
+      if(index===6){
+        box.classList.add("norm-exam-diagram");
+        box.append(P.el("p","Build the ERD from the 3NF relations. Place the entity names, attributes and key roles, then set both Crow’s Foot ends and the line style for each relationship."));
+        if(!model.erd)box.append(P.el("p","Extra practice. This step carries no exam marks.","norm-example"));
+        const diagram=diagramFor(model,state,links);
+        window.ICT200_ERD.mount(box,{
+          active:"normalize-"+code,saveComplete:completeStep,
+          diagram:{...diagram,route:key,workedHref:"#"+route(index,"worked")}
+        });
+        return;
+      }
+
       const prompts = [
         "Which fields together identify one row in 1NF?",
         "Classify each dependency using the smallest determinant.",
-        "Name one field in a repeating group. If the original report is already atomic, enter none.",
+        "Write one relation with all the original report fields. Put each repeating group in braces, and nest braces for groups inside groups. Use ! before a report header key when one is shown. Leave out braces when every field is atomic.",
         "Write one relation per line with its fields in parentheses. Use ! before each primary-key field.",
         "Remove partial dependencies. Use ! for each PK field and * for each FK. Number separate FKs in the same relation.",
-        "Remove transitive dependencies. Use ! for each PK field and * for each FK. Number separate FKs in the same relation.",
-        "Choose both ends and the line style. Use the report rules to check if either side is optional."
+        "Remove transitive dependencies. Use ! for each PK field and * for each FK. Number separate FKs in the same relation."
       ];
       const tip = P.el("p",prompts[index]);
       tip.id = "norm-step-prompt";
       box.append(tip);
+      if(index===2)box.append(P.el("p","Example: REPORT(!HeaderID, Date, {ItemID, Quantity})","norm-example"));
       if (index > 2 && index < 6) box.append(P.el("p","Example: ORDER_LINE(!OrderID*1, !ProductID*2, Quantity)","norm-example"));
       const form = P.el("form",null,"norm-exam-form");
       const feedback = P.el("p",null,"feedback norm-feedback");
@@ -371,55 +490,21 @@
             "Follow the non-key determinant to the facts it identifies."
         }));
         model.dependencies.forEach(text => selectRow(form,text,["0","1","2"],value => dependencyLabels[value]));
-      } else if (index === 6) {
-        rows = [];
-        if (!model.erd) form.append(P.el("p","Extra practice. This step carries no exam marks."));
-        if (!links.length) form.append(P.el("p","The diagram data could not load. Reopen the activity when connected."));
-        for (const link of links) {
-          const group = P.el("fieldset",null,"norm-link-fieldset");
-          group.append(P.el("legend",link.parent + " → " + link.child));
-          // Option indices are retained for drafts created before exact step links.
-          selectRow(group,link.parent + " end",["0","1","2","3"],value => multiplicities[value]+" · "+numberLabels[multiplicities[value]]);
-          selectRow(group,link.child + " end",["0","1","2","3"],value => multiplicities[value]+" · "+numberLabels[multiplicities[value]]);
-          selectRow(group,"Line style",["0","1"],value => value === "0" ? "Identifying (solid)" : "Non-identifying (dashed)");
-          rows.push(
-            {answer:String(multiplicities.indexOf(link.ends[0])),hint:"Count the " + link.parent + " records for one " + link.child + ". The child’s FK tells you which parent it refers to."},
-            {answer:String(multiplicities.indexOf(link.ends[1])),hint:"Count the " + link.child + " records for one " + link.parent + ". Check the minimum and maximum in the report rules."},
-            {answer:link.identifying ? "0" : "1",hint:"Check whether " + link.fk + " is part of the PK of " + link.child + ". An identifying line is solid."}
-          );
-          form.append(group);
-        }
       } else {
         const label = P.el("label",stage + " answer","norm-control");
-        field = P.el(index >= 3 ? "textarea" : "input",null,"norm-answer-input");
+        field = P.el(index >= 2 ? "textarea" : "input",null,"norm-answer-input");
         field.setAttribute("aria-describedby",tip.id);
         field.setAttribute("autocapitalize","off");
         field.spellcheck = false;
-        if (index >= 3) field.rows = 6;
+        if (index >= 2) field.rows = 6;
         field.value = typeof state.answers[index] === "string" ? state.answers[index] : "";
         field.setSelectionRange(0,0);
         field.addEventListener("input",() => {state.answers[index] = field.value; save({answer:index}); clearFeedback();});
         label.append(field);
         form.append(label);
       }
-      const groups=[...form.querySelectorAll(".norm-link-fieldset")];
-      const relationPicker = P.el("select",null,"norm-select v5-link-picker");
-      function showRelationship(index) {
-        relationPicker.value=String(index);
-        groups.forEach((group,i)=>group.classList.toggle("v5-link-away",i!==index));
-      }
-      if(groups.length){
-        const label=P.el("label",null,"v5-link-controls");
-        relationPicker.setAttribute("aria-label","Relationship");
-        groups.forEach((group,i)=>relationPicker.add(new Option((i+1)+" of "+groups.length+" · "+group.firstElementChild.textContent,String(i))));
-        relationPicker.onchange=()=>showRelationship(Number(relationPicker.value));
-        label.append(relationPicker);
-        form.prepend(label);
-        showRelationship(0);
-      }
       const check = P.el("button","Check answer","button");
       check.type = "submit";
-      check.disabled = index === 6 && !links.length;
       form.append(check,feedback);
       box.append(form);
       form.addEventListener("submit",event => {
@@ -435,13 +520,8 @@
           message = "Use the smallest set of fields that identifies one flat row. Check which IDs repeat when the report expands.";
           target = field;
         } else if (index === 2) {
-          const repeating = repeatingFields(model.relations.UNF);
-          const accepted = repeating.length ? repeating : ["none","no repeating group","no"];
-          if (!accepted.includes(answer.toLowerCase())) {
-            message = repeating.length ? "Look for a field whose value can appear more than once under the same report header." :
-              "Check whether any field in the original row can hold a list of values.";
-            target = field;
-          }
+          message = checkUnf(answer,model);
+          if (message) target = field;
         } else if (index >= 3 && index <= 5) {
           message = compareRelations(answer,model.relations[stage]);
           if (message) target = field;
@@ -465,22 +545,12 @@
           feedback.textContent = message;
           if (target) {
             if (!incomplete) target.setAttribute("aria-invalid","true");
-            const jump = P.button("Go to answer",() => {
-              const group=target.closest(".norm-link-fieldset");
-              if(group)showRelationship(groups.indexOf(group));
-              target.focus();
-            },"button secondary norm-jump-answer");
+            const jump = P.button("Go to answer",() => target.focus(),"button secondary norm-jump-answer");
             feedback.append(" ",jump);
           }
           return;
         }
-        const helped = P.isAssisted(key);
-        const independent = state.completed[index] === "Completed" || !helped;
-        state.completed[index] = independent ? "Completed" : "Completed with help";
-        P.recordPass?.(key,{assisted:helped});
-        P.resolve(key);
-        save({complete:index});
-        picker.options[index].textContent = (index+1) + ". " + stage + " ✓";
+        const independent=completeStep();
         feedback.textContent = independent ? "Correct. This step is complete." : "Correct with help. This step is complete.";
       });
     }

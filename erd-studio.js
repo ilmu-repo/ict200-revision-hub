@@ -212,7 +212,7 @@
           const clue = expectedRole === "regular" ? "This is a descriptive attribute. Remove the key label." :
             expectedRole === "pk" ? "This identifier uniquely identifies a row in this entity. Mark it as the PK." :
               expectedRole === "fk" ? "This ID references a parent entity. Mark it as an FK." :
-                "This subtype inherits its identifier. It identifies the subtype row and references its supertype, so it needs both a PK and an FK label.";
+                "This field helps identify the row and also references a parent entity. Mark it as both PK and FK.";
           errors.push({position,name,key:true,label:model.label + " · " + name + " key role",hint:clue});
         }
       });
@@ -357,7 +357,7 @@
     return nav;
   }
 
-  function mount(parent, {active,completed,saveComplete}) {
+  function mount(parent, {active,completed,saveComplete,diagram}) {
     const el = (tag, className, value) => {
       const element = document.createElement(tag);
       if (className) element.className = className;
@@ -379,7 +379,15 @@
     const adaptedChen = active==="feb2026-chen" ? window.ICT200_FEB_PRACTICE?.practice : null;
     const question = practiceQuestions.find(q=>q.parts.includes(active));
     const workspace = el("div", "erd-workspace");
+    const activityRoute = diagram?.route || "erd/"+active;
+    const hintId = diagram ? activityRoute : active;
     parent.append(container);
+    if(diagram){
+      container.classList.add("portal-erd-activity","norm-erd-editor");
+      container.append(workspace);
+      openBoard(diagram.exercise);
+      return;
+    }
     if (!question) {
       container.classList.add("portal-erd-library");
       container.append(el("h1","erd-library-title","ERD Studio question library"));
@@ -455,7 +463,8 @@
       if (!attempts.has(active)) attempts.set(active, {});
       const storage = window.ICT200_STORE;
       const draftKey = "ict200-erd-draft-"+active;
-      const draft = storage.read(draftKey,null) || (exercise.board && window.ICT200_ERD_ARCHIVE_PRACTICE.migrate(exercise,storage));
+      const draft = storage.read(draftKey,null) || (diagram ? {placed:diagram.initialPlaced} :
+        exercise.board && window.ICT200_ERD_ARCHIVE_PRACTICE.migrate(exercise,storage));
       const placed = draft?.placed || attempts.get(active);
       attempts.set(active, placed);
       const boardPositions = exercise.schema ? Object.keys(exercise.schema) : positions;
@@ -465,7 +474,8 @@
       const responses = draft?.responses || {};
       const checks = exercise.checks || [];
       let diagramComplete = false;
-      const entityLabel = position => exercise.schema?.[position].label || branchLabels[position];
+      const entityLabel = position => exercise.displayNames?.[position] || exercise.schema?.[position].label || branchLabels[position];
+      const shownName = position => exercise.displayNames?.[position] || position;
       const specs = new Map(exercise.slots.map(item => [item.id, item]));
       const slotButtons = new Map();
       const paletteButtons = new Map();
@@ -481,18 +491,18 @@
       let updateBranchLabels = () => {};
 
       workspace.replaceChildren();
-      const title = el("h1", "erd-title", question.title);
+      const title = el("h1", "erd-title", question?.title);
       const mixed = exercise.type === "mixed";
       let scenario = el("details", "erd-scenario erd-disclosure");
       scenario.open = matchMedia("(min-width: 960px)").matches;
       const passage = el("div", "erd-disclosure-body");
       scenario.append(el("summary", null, "Read the full question"), passage);
-      if (exercise.archive) {
+      if (!diagram && exercise.archive) {
         const template=document.createElement("template");
         template.innerHTML=window.ICT200_ARCHIVE.paper(exercise,scenario.open);
         scenario=template.content.firstElementChild;
         scenario.querySelector("summary").textContent="Read the full question";
-      } else {
+      } else if (!diagram) {
         const hints=window.ICT200_ERD_QUESTION_HINTS;
         const annotate=hints.native(exercise);
         passage.insertAdjacentHTML("beforeend",hints.legend(mixed||exercise.type==="eerd"));
@@ -508,7 +518,7 @@
           passage.append(link("Original exam question","past-papers/feb2026-question.pdf#page=6","button secondary"));
         }
       }
-      if (exercise.assumptions) {
+      if (!diagram && exercise.assumptions) {
         const ref = el("details", "erd-disclosure erd-model-assumptions");
         const notes = el("div", "erd-disclosure-body");
         notes.append(el("p", null, exercise.assumptions));
@@ -574,17 +584,17 @@
       const workbench = el("div","erd-workbench erd-individual");
       workbench.dataset.hints = colourHints ? "on" : "off";
       workspace.dataset.hints=workbench.dataset.hints;
-      if (colourHints) window.ICT200_PORTAL?.assisted(active);
+      if (colourHints) window.ICT200_PORTAL?.assisted(hintId);
       hintSwitch.addEventListener("change",()=>{
         colourHints = hintSwitch.checked;
-        if (colourHints) window.ICT200_PORTAL?.assisted(active);
+        if (colourHints) window.ICT200_PORTAL?.assisted(hintId);
         workbench.dataset.hints = colourHints ? "on" : "off";
         workspace.dataset.hints=workbench.dataset.hints;
         try { window.ICT200_STORE.setItem(hintPreference,workbench.dataset.hints); } catch {}
       });
       workbench.append(palette,controls,selection,scoreAnnouncement,feedback,board);
-      const walkthrough = el("a", "button secondary", "View step-by-step worked answer");
-      walkthrough.href = "#erd/"+exercise.id+"/answer/"+savedStep(exercise.id);
+      const walkthrough = el("a", "button secondary", diagram ? "View worked answer" : "View step-by-step worked answer");
+      walkthrough.href = diagram?.workedHref || "#erd/"+exercise.id+"/answer/"+savedStep(exercise.id);
       const taskHelp = el("details", "erd-short-help erd-disclosure");
       const tools = el("div", "erd-disclosure-body erd-tools-body");
       const actions = el("div", "erd-tool-actions");
@@ -593,7 +603,7 @@
       if(Object.keys(exercise.rules || {}).length){
         const decisions=portalDetails("Model assumptions and guidance",Object.values(exercise.rules));
         decisions.classList.add("erd-model-assumptions");
-        decisions.addEventListener("toggle",()=>{if(decisions.open)window.ICT200_PORTAL?.assisted(active);});
+        decisions.addEventListener("toggle",()=>{if(decisions.open)window.ICT200_PORTAL?.assisted(hintId);});
         tools.append(decisions);
       }
       taskHelp.append(el("summary", null, "Tile help and diagram tools"), tools);
@@ -637,7 +647,7 @@
           outcomes.forEach((mark,i)=>{
             mark.textContent=responses[i]===checks[i][1]?"Correct.":responses[i]?"Review the wording and try again.":"Choose an answer.";
           });
-          if(score!==checks.length)window.ICT200_PORTAL?.miss("erd/"+active,exercise.title);
+          if(score!==checks.length)window.ICT200_PORTAL?.miss(activityRoute,exercise.title);
           const result=score===checks.length && !exercise.reading && !diagramComplete
             ? evaluate(exercise,placed,byEntity) : null;
           const completeDiagram=diagramComplete || (result && !result.fields.errors.length &&
@@ -656,9 +666,14 @@
           practicePane.append(quiz,workbench);
         }
       }
-      layout.append(source,practicePane);
-      workspace.append(title,layout);
-      window.ICT200_V5.erdWorkspace(layout,scenario,workbench);
+      if(diagram){
+        workspace.append(practicePane,taskHelp);
+        window.ICT200_V5.erdWorkspace(workspace,null,workbench);
+      } else {
+        layout.append(source,practicePane);
+        workspace.append(title,layout);
+        window.ICT200_V5.erdWorkspace(layout,scenario,workbench);
+      }
 
       function portalDetails(label,paragraphs){
         const panel=el("details","erd-disclosure");
@@ -827,7 +842,8 @@
           card.classList.toggle("erd-attribute-target",acceptsAttributes);
           drop.classList.toggle("erd-accepts",acceptsAttributes);
           rows.replaceChildren();
-          let fkNumber = 0;
+          const numbers=exercise.fkNumbers?.[entityId] || {};
+          let fkNumber = Math.max(0,...Object.values(numbers));
           byEntity[entityId].forEach((roles,name)=>{
             const id = entityId + ":" + name;
             const row = el("div","erd-attribute-row");
@@ -836,7 +852,7 @@
             row.dataset.attributeEntity = entityId;
             row.dataset.result = fieldOutcome?.marks.get(id) || "";
             const field = button("erd-attribute-name" + (roles.includes("PK") ? " erd-underlined" : ""),name);
-            const badges = roles.map(role => role==="FK" ? "FK"+(++fkNumber) : role);
+            const badges = roles.map(role => role==="FK" ? "FK"+(numbers[name] || ++fkNumber) : role);
             field.setAttribute("aria-label",name + " in " + entityLabel(entityId) +
               (badges.length ? ", " + badges.join(", ") : ""));
             const activeAttribute = selectedAttribute?.id === name && selectedAttribute.entity === entityId;
@@ -996,7 +1012,8 @@
       };
       const relationshipValues=Object.fromEntries(Object.entries(relationshipTiles).map(([value,id])=>[id,value]));
       window.ICT200_V5.relationshipPractice(workbench,relationshipSlots.map(link=>({
-        ...link,right:id=>exercise.answers.some(answer=>answer[id]===placed[id])
+        ...link,parent:shownName(link.parent),child:shownName(link.child),
+        right:id=>exercise.answers.some(answer=>answer[id]===placed[id])
       })),{
         read:id=>relationshipValues[placed[id]],
         write:(id,value)=>place(specs.get(id),relationshipTiles[value]),
@@ -1122,7 +1139,7 @@
         feedback.hidden = false;
         window.ICT200_V5.scrollToFeedback(feedback);
         if (incomplete) {
-          if(!exercise.reading)window.ICT200_PORTAL?.miss("erd/"+active,exercise.title);
+          if(!exercise.reading)window.ICT200_PORTAL?.miss(activityRoute,exercise.title);
           const issues = [
             ...remaining.filter(item=>item.state==="revise"), ...fieldErrors.filter(item=>item.name),
             ...remaining.filter(item=>item.state==="missing"), ...fieldErrors.filter(item=>!item.name)
@@ -1167,7 +1184,7 @@
             const lines=references.map(([child,fk,parent])=>{
               const parentKey=Object.entries(exercise.schema[parent].fields)
                 .filter(([,role])=>role==="pk"||role==="pkfk").map(([name])=>name).join(" + ");
-              return child+"."+fk+" → "+parent+"."+parentKey;
+              return shownName(child)+"."+fk+" → "+shownName(parent)+"."+parentKey;
             });
             if(lines.length)feedback.append(portalDetails("Foreign-key references",lines));
           }

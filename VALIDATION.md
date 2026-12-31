@@ -21,3 +21,10 @@
 ## Limits
 
 The browser checks used Chromium and simulated screen sizes and touch input. A physical phone, native keyboard, assistive technology session and student trial are separate follow-up checks. Complete papers, full answer schemes, course notices and lecturer-only material remain in the university course area.
+
+## SQL functions and normalization exam practice
+
+- Ran THEMEPARKDB Lab 7 function examples in the browser at 320, 390 and 1366 px. Checked month-end date arithmetic, null handling, text length and the existing 44 model queries.
+- Checked the full UNF answer for all eight exam cases at 320 and 390 px. Rejected incomplete answers, flattened or wrongly nested repeating groups, and braces around an atomic December 2018 report.
+- Checked the eight interactive Crow's Foot diagrams at 390 px and the stage navigation and legacy draft migration at 320 px. Tested entity and attribute placement, key roles, FK numbering, both relationship ends, identifying and non-identifying lines, retry feedback and restored drafts.
+- Kept the December 2018 ERD as extra practice with no exam marks. Retained previously saved relationship choices and 3NF drafts. The expanded UNF and diagram stages require a new check.

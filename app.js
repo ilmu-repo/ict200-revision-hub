@@ -24,11 +24,9 @@
   }
   async function loadStudio(route) {
     if(route==="erd"&&!erd) {
-      await load("turq-water.js");
-      await load("exam-archive-data.js");
-      await load("exam-evidence.js");await load("erd-question-hints.js");await load("exam-archive.js");
-      await load("erd-practice-archive.js");await load("erd-practice-layouts.js");
-      await load("erd-practice-board.js");await load("erd-studio.js");
+      await Promise.all(["turq-water.js","exam-archive-data.js","exam-evidence.js","erd-question-hints.js",
+        "erd-practice-archive.js","erd-practice-layouts.js","erd-practice-board.js"].map(load));
+      await Promise.all(["exam-archive.js","erd-studio.js"].map(load));
       erd=window.ICT200_ERD;
     }
     if(route==="sql"&&!sql) {
@@ -606,6 +604,7 @@
       app.append(loading);
       try {
         if(studio)await loadStudio(route);
+        else if(view==="erd"&&step!=="worked")await loadStudio("erd");
         else await load("exam-archive-data.js");
       } catch {
         if(token===generation)app.replaceChildren(el("p","portal-card","This activity could not load. Reconnect or open a saved activity."),portal.link("Open Help","#help"));

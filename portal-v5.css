@@ -210,9 +210,6 @@ html[data-look] body.erd-studio-page .erd-title{font-family:var(--v5-face);color
 #lesson .worked-step-nav{display:flex;align-items:center;gap:.45rem}
 #lesson .worked-step-nav select{flex:1;min-width:0}
 #lesson .step .arc-layout-option{margin:.38rem 0}
-#app .norm-exam-layout .norm-link-fieldset{grid-template-columns:repeat(2,minmax(0,1fr))}
-#app .norm-exam-layout .norm-link-fieldset label:last-child{grid-column:1/-1}
-#app .norm-exam-layout .norm-link-fieldset select{width:100%;min-width:0}
 @media(max-width:860px){
   :root{--erd-hub-height:3.45rem}
   .portal-bar .portal-fixed-links a[href$="#search"]{display:inline-flex}
@@ -243,10 +240,6 @@ html[data-look] body.erd-studio-page .erd-title{font-family:var(--v5-face);color
   #lesson .worked-step-nav .v5-jump-diagram{padding:.28rem .38rem}
 }
 @media(max-width:400px){
-  #app .norm-exam-layout .norm-link-fieldset{grid-template-columns:1fr}
-  #app .norm-exam-layout .norm-link-fieldset label{margin:0}
-  #app .norm-exam-layout .norm-link-fieldset label:has(select){font-size:.88rem}
-  #app .norm-exam-layout .norm-link-fieldset select{font-size:.94rem}
   #app .portal-erd-activity .erd-workbench .portal-erd-actions{flex-wrap:wrap}
   #app .portal-erd-activity .erd-recall-tiles{min-width:44px}
 }
@@ -412,8 +405,8 @@ html[data-look] body.erd-studio-page .erd-title{font-family:var(--v5-face);color
 #app .sql-studio .sql-query-actions{margin:.35rem 0 .4rem}
 #app .norm-exam .norm-exam-toolbar{padding:.25rem;margin:.23rem 0 .32rem;gap:.36rem}
 #app .norm-exam .norm-exam-toolbar .portal-actions{gap:.3rem;flex-wrap:nowrap}
-#app .norm-exam .norm-exam-answer:has(.v5-link-controls) #norm-step-prompt{font-size:.9rem;line-height:1.35;margin-bottom:.35rem}
-#app .norm-exam .norm-link-fieldset{padding:.38rem;gap:.3rem}
+#app .norm-exam .norm-erd-editor,#app .norm-erd-editor :is(.erd-workspace,.erd-workbench){min-width:0}
+#app .norm-erd-editor .erd-short-help{margin-top:.55rem}
 #app .norm-exam .norm-control{margin:0}
 #app .norm-exam .norm-exam-form{gap:.42rem}
 #app .quiz-card .quiz-buttons{display:flex;gap:.38rem;align-items:center;justify-content:space-between;margin:.45rem 0}
@@ -444,8 +437,7 @@ html[data-look] body.erd-studio-page .erd-title{font-family:var(--v5-face);color
   #app .norm-exam .norm-exam-toolbar{display:flex;align-items:center;flex-wrap:wrap}
   #app .norm-exam .norm-exam-picker{display:flex;flex:1;align-items:center;gap:.3rem;min-width:13rem}
   #app .norm-exam .norm-exam-toolbar .button{font-size:.84rem}
-  #app .norm-exam .norm-exam-answer:has(.v5-link-controls){padding:.55rem}
-  #app .norm-exam .v5-link-controls{margin:.05rem 0;gap:.1rem}
+  #app .norm-exam .norm-exam-diagram{padding:.55rem}
 }
 @media(max-width:400px){
   #app .portal-home-grid .portal-shortcut{min-height:3.4rem;padding:.45rem .65rem;gap:.48rem}
